@@ -12,6 +12,7 @@ import { useColorScheme } from "@/hooks/useColorScheme";
 import { ClerkLoaded, ClerkProvider } from "@clerk/clerk-expo";
 import { StatusBar } from "react-native";
 import { LanguageProvider, useLanguage } from "@/i18n/LanguageContext";
+import { UserTypeProvider, useUserType } from "@/context/UserTypeContext";
 import LanguageSelectScreen from "@/components/LanguageSelectScreen";
 import { ThemedView } from "@/components/ThemedView";
 import { AdsProvider } from "@/components/AdsProvider";
@@ -64,24 +65,27 @@ export default function RootLayout() {
 
   return (
     <LanguageProvider>
-      <ThemeProvider
-        value={colorScheme === "dark" ? CustomDarkTheme : CustomDefaultTheme}
-      >
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          <RootContent />
-        </GestureHandlerRootView>
-        <StatusBar
-          barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
-        />
-      </ThemeProvider>
+      <UserTypeProvider>
+        <ThemeProvider
+          value={colorScheme === "dark" ? CustomDarkTheme : CustomDefaultTheme}
+        >
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <RootContent />
+          </GestureHandlerRootView>
+          <StatusBar
+            barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
+          />
+        </ThemeProvider>
+      </UserTypeProvider>
     </LanguageProvider>
   );
 }
 
 function RootContent() {
   const { isReady, language } = useLanguage();
+  const { isReady: isUserTypeReady } = useUserType();
 
-  if (!isReady) {
+  if (!isReady || !isUserTypeReady) {
     return <ThemedView style={{ flex: 1 }} />;
   }
 

@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import {
   Alert,
   Image,
+  Platform,
   View,
   StyleSheet,
   Share,
@@ -25,13 +26,16 @@ import {
 } from "@/constants/Colors";
 import { useClerk, useUser } from "@clerk/clerk-expo";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useUserType } from "@/context/UserTypeContext";
 import { formatEntryDate, toISODate } from "@/lib/carMath";
+import { getStoreUrl } from "@/lib/storeLinks";
 
 export default function ProfileScreen() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const router = useRouter();
   const { t, language, setLanguage } = useLanguage();
+  const { userType, setUserType } = useUserType();
   const isDark = useColorScheme() === "dark";
   const [isUpdating, setIsUpdating] = useState(false);
   const [deleteAccountVisible, setDeleteAccountVisible] = useState(false);
@@ -70,9 +74,15 @@ export default function ProfileScreen() {
 
   const handleShare = async () => {
     try {
-      await Share.share({
-        message: t("profile.shareMessage"),
-      });
+      const storeUrl = getStoreUrl();
+      const message = storeUrl
+        ? `${t("profile.shareMessage")}\n${storeUrl}`
+        : t("profile.shareMessage");
+      await Share.share(
+        Platform.OS === "ios" && storeUrl
+          ? { message: t("profile.shareMessage"), url: storeUrl }
+          : { message, title: t("profile.shareApp") }
+      );
     } catch (error) {
       console.error(error);
     }
@@ -200,6 +210,52 @@ export default function ProfileScreen() {
       </LinearGradient>
 
       <SectionCard title={t("profile.preferencesSection")}>
+        <View style={styles.row}>
+          <View style={styles.rowLabel}>
+            <IconSymbol name="person" size={20} color={appleBlue} />
+            <ThemedText type="defaultSemiBold" style={styles.rowTitle}>
+              {t("profile.userType")}
+            </ThemedText>
+          </View>
+          <View
+            style={[
+              styles.segment,
+              { backgroundColor: isDark ? zincColors[800] : zincColors[100] },
+            ]}
+          >
+            {(["owner", "driver"] as const).map((type) => {
+              const active = userType === type;
+              return (
+                <Pressable
+                  key={type}
+                  onPress={() => setUserType(type)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={[
+                    styles.segmentItem,
+                    active && styles.segmentItemActive,
+                  ]}
+                >
+                  <ThemedText
+                    style={[
+                      styles.segmentText,
+                      {
+                        color: active
+                          ? "#FFFFFF"
+                          : isDark
+                          ? zincColors[300]
+                          : zincColors[600],
+                      },
+                    ]}
+                  >
+                    {t(type === "owner" ? "common.owner" : "common.driver")}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <View style={[styles.divider, { backgroundColor: dividerColor }]} />
         <View style={styles.row}>
           <View style={styles.rowLabel}>
             <IconSymbol name="globe" size={20} color={appleBlue} />

@@ -14,6 +14,7 @@ import {
 } from "@/constants/Colors";
 import { useCarMonths, useCarTotals, useCarWeeks } from "@/stores/CarStore";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useUserType } from "@/context/UserTypeContext";
 import {
   currentMonthFilter,
   currentTwoWeekFilter,
@@ -39,6 +40,8 @@ export default function CarSummary({
   onFilterChange: (filter: DashboardFilter) => void;
 }) {
   const { t, language } = useLanguage();
+  const { userType } = useUserType();
+  const isDriver = userType === "driver";
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
   const weeks = useCarWeeks(carId);
@@ -93,6 +96,39 @@ export default function CarSummary({
           border={cardBorder}
         />
       </View>
+
+      {isDriver && (
+        <View
+          style={[
+            styles.actualCard,
+            { backgroundColor: cardBackground, borderColor: cardBorder },
+          ]}
+        >
+          <View>
+            <ThemedText style={styles.cardLabel}>
+              {t("common.driverMainEarning")}
+            </ThemedText>
+            <ThemedText style={styles.actualHint}>
+              {t("common.entriesCount", {
+                count: formatAmount(totals.count, language, 0),
+              })}
+            </ThemedText>
+          </View>
+          <ThemedText
+            type="title"
+            style={[
+              styles.actualValue,
+              {
+                color: totals.driverIncome >= 0 ? incomeGreen : expenseRed,
+              },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatTk(totals.driverIncome, language)}
+          </ThemedText>
+        </View>
+      )}
 
       <View
         style={[

@@ -24,6 +24,7 @@ import {
   useCarValue,
 } from "@/stores/CarStore";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useUserType } from "@/context/UserTypeContext";
 import { formatAmount, formatTk } from "@/lib/carMath";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { IconCircle } from "./IconCircle";
@@ -36,6 +37,7 @@ const RIGHT_ACTION_WIDTH = 96;
 
 export default function CarListItem({ carId }: { carId: string }) {
   const { t, language } = useLanguage();
+  const { userType } = useUserType();
   const isDark = useColorScheme() === "dark";
   const [deletePromptVisible, setDeletePromptVisible] = React.useState(false);
   const [name] = useCarValue(carId, "name");
@@ -44,6 +46,8 @@ export default function CarListItem({ carId }: { carId: string }) {
   const entryCount = useCarEntryCount(carId);
   const userNicknames = useCarCollaboratorNicknames(carId);
   const totals = useCarTotals(carId);
+  const displayedIncome =
+    userType === "driver" ? totals.driverIncome : totals.actualIncome;
 
   const deleteCallback = useDelCarCallback(carId);
 
@@ -137,12 +141,24 @@ export default function CarListItem({ carId }: { carId: string }) {
                     styles.netAmount,
                     {
                       color:
-                        totals.actualIncome >= 0 ? incomeGreen : expenseRed,
+                        displayedIncome >= 0 ? incomeGreen : expenseRed,
                     },
                   ]}
                 >
-                  {formatTk(totals.actualIncome, language)}
+                  {formatTk(displayedIncome, language)}
                 </ThemedText>
+                {userType === "driver" && (
+                  <ThemedText
+                    style={[
+                      styles.ownerIncome,
+                      { color: isDark ? zincColors[400] : zincColors[500] },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {t("common.ownerMainEarning")}:{" "}
+                    {formatTk(totals.ownerMainEarning, language)}
+                  </ThemedText>
+                )}
               </View>
             </View>
 
@@ -271,6 +287,11 @@ const styles = StyleSheet.create({
   netAmount: {
     fontSize: 14,
     lineHeight: 19,
+    marginTop: 1,
+  },
+  ownerIncome: {
+    fontSize: 11,
+    lineHeight: 15,
     marginTop: 1,
   },
   rightContent: {
