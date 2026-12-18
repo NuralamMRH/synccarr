@@ -5,40 +5,44 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BodyScrollView } from "@/components/ui/BodyScrollView";
 import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
-import { useListCreation } from "@/context/ListCreationContext";
-import { useShoppingListValue } from "@/stores/ShoppingListStore";
+import { useCarCreation } from "@/context/CarCreationContext";
+import { useCarValue } from "@/stores/CarStore";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-export default function ListScreen() {
+export default function CarEditScreen() {
   const router = useRouter();
-  const { listId } = useLocalSearchParams() as { listId: string };
+  const { carId } = useLocalSearchParams() as { carId: string };
+  const { t } = useLanguage();
 
-  // List values
-  const [name, setName] = useShoppingListValue(listId, "name");
-  const [description, setDescription] = useShoppingListValue(
-    listId,
-    "description"
-  );
-  const [emoji, setEmoji] = useShoppingListValue(listId, "emoji");
-  const [color, setColor] = useShoppingListValue(listId, "color");
+  // Car values
+  const [name, setName] = useCarValue(carId, "name");
+  const [description, setDescription] = useCarValue(carId, "description");
+  const [emoji, setEmoji] = useCarValue(carId, "emoji");
+  const [color, setColor] = useCarValue(carId, "color");
 
-  // List creation context
+  // Car creation context
   const { selectedEmoji, selectedColor, setSelectedColor, setSelectedEmoji } =
-    useListCreation();
+    useCarCreation();
 
   // Initialize context with current values
   useEffect(() => {
-    setSelectedEmoji(emoji);
-    setSelectedColor(color);
+    if (emoji === undefined) return;
+    setSelectedEmoji(emoji || "🚗");
+    setSelectedColor(color || "#9CCAFF");
     return () => {
-      setSelectedEmoji("");
-      setSelectedColor("");
+      setSelectedEmoji("🚗");
+      setSelectedColor("#9CCAFF");
     };
-  }, [listId]);
+  }, [carId, emoji, color]);
 
-  // Update list when context changes
+  // Update car when context changes
   useEffect(() => {
-    if (selectedEmoji && selectedEmoji !== emoji) setEmoji(selectedEmoji);
-    if (selectedColor && selectedColor !== color) setColor(selectedColor);
+    if (emoji !== undefined && selectedEmoji && selectedEmoji !== emoji) {
+      setEmoji(selectedEmoji);
+    }
+    if (color !== undefined && selectedColor && selectedColor !== color) {
+      setColor(selectedColor);
+    }
   }, [selectedEmoji, selectedColor]);
 
   const handleEmojiPress = () => {
@@ -59,9 +63,10 @@ export default function ListScreen() {
     <>
       <Stack.Screen
         options={{
+          headerTitle: t("car.detail.edit"),
           headerLeft: () => (
             <Button variant="ghost" onPress={router.back}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           ),
         }}
@@ -69,8 +74,8 @@ export default function ListScreen() {
       <BodyScrollView contentContainerStyle={styles.scrollViewContent}>
         <View style={styles.inputContainer}>
           <TextInput
-            label="Name"
-            placeholder="Potatoes"
+            label={t("car.create.name")}
+            placeholder={t("car.create.namePlaceholder")}
             value={name}
             onChangeText={setName}
             returnKeyType="done"
@@ -81,7 +86,7 @@ export default function ListScreen() {
             style={[styles.emojiButton, { borderColor: color }]}
           >
             <View style={styles.emojiContainer}>
-              <Text>{emoji}</Text>
+              <Text>{emoji || "🚗"}</Text>
             </View>
           </Pressable>
           <Pressable
@@ -94,8 +99,8 @@ export default function ListScreen() {
           </Pressable>
         </View>
         <TextInput
-          label="Description"
-          placeholder="Potatoes are good"
+          label={t("car.create.description")}
+          placeholder={t("car.create.descriptionPlaceholder")}
           textAlignVertical="top"
           value={description}
           multiline

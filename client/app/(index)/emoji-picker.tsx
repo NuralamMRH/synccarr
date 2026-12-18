@@ -2,12 +2,12 @@ import React from "react";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { FlatList, Pressable, Text } from "react-native";
-import { emojies } from "@/constants/Colors";
-import { useListCreation } from "@/context/ListCreationContext";
+import { carEmojis } from "@/constants/Colors";
+import { useCarCreation } from "@/context/CarCreationContext";
 
 export default function EmojiPickerScreen() {
   const router = useRouter();
-  const { setSelectedEmoji } = useListCreation();
+  const { setSelectedEmoji } = useCarCreation();
 
   const handleEmojiSelect = (emoji: string) => {
     setSelectedEmoji(emoji);
@@ -16,7 +16,7 @@ export default function EmojiPickerScreen() {
 
   return (
     <FlatList
-      data={emojies}
+      data={carEmojis}
       renderItem={({ item }) => (
         <Pressable
           onPress={() => {

@@ -27,7 +27,7 @@ export default function ParallaxScrollView({
   const scrollOffset = useScrollViewOffset(scrollRef);
   const bottom = useBottomTabOverflow();
   const headerAnimatedStyle = useAnimatedStyle(() => {
-    return {
+    return ({
       transform: [
         {
           translateY: interpolate(
@@ -44,7 +44,7 @@ export default function ParallaxScrollView({
           ),
         },
       ],
-    };
+    }) as any;
   });
 
   return (

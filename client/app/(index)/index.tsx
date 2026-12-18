@@ -1,56 +1,66 @@
-import React from "react"
-import * as Haptics from "expo-haptics"
-import { Stack, useRouter } from "expo-router"
-import { FlatList, Platform, Pressable, StyleSheet } from "react-native"
+import React from "react";
+import * as Haptics from "expo-haptics";
+import { Stack, useRouter } from "expo-router";
+import { FlatList, Platform, Pressable, StyleSheet } from "react-native";
 // Components
-import { IconCircle } from "@/components/IconCircle"
-import ShoppingListItem from "@/components/ShoppingListItem"
-import { BodyScrollView } from "@/components/ui/BodyScrollView"
-import Button from "@/components/ui/button"
-import { IconSymbol } from "@/components/ui/IconSymbol"
+import { IconCircle } from "@/components/IconCircle";
+import CarListItem from "@/components/CarListItem";
+import { ThemedText } from "@/components/ThemedText";
+import { BodyScrollView } from "@/components/ui/BodyScrollView";
+import Button from "@/components/ui/button";
+import { IconSymbol } from "@/components/ui/IconSymbol";
 // Constants & Hooks
-import { backgroundColors } from "@/constants/Colors"
-import { useShoppingListIds } from "@/stores/ShoppingListsStore"
+import { backgroundColors } from "@/constants/Colors";
+import { useCarIds } from "@/stores/CarsStore";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-const ICON_COLOR = "#007AFF"
+const ICON_COLOR = "#007AFF";
 
 export default function HomeScreen() {
-  const router = useRouter()
-  const shoppingListIds = useShoppingListIds()
+  const router = useRouter();
+  const carIds = useCarIds();
+  const { t } = useLanguage();
 
-  const handleNewListPress = () => {
+  const handleNewCarPress = () => {
     if (process.env.EXPO_OS === "ios") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    router.push("/list/new")
-  }
+    router.push("/car/new" as any);
+  };
 
   const handleProfilePress = () => {
     if (process.env.EXPO_OS === "ios") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-    router.push("/profile")
-  }
+    router.push("/profile");
+  };
 
   const renderEmptyList = () => (
     <BodyScrollView contentContainerStyle={styles.emptyStateContainer}>
       <IconCircle
-        emoji="🛒"
+        emoji="🚗"
+        size={72}
         backgroundColor={
           backgroundColors[Math.floor(Math.random() * backgroundColors.length)]
         }
       />
-      <Button onPress={handleNewListPress} variant="ghost">
-        Create your first list
+      <ThemedText type="subtitle" style={styles.emptyTitle}>
+        {t("home.emptyTitle")}
+      </ThemedText>
+      <ThemedText style={styles.emptySubtitle}>
+        {t("home.emptySubtitle")}
+      </ThemedText>
+      <Button onPress={handleNewCarPress} variant="ghost">
+        {t("home.createFirstCar")}
       </Button>
     </BodyScrollView>
-  )
+  );
 
   const renderHeaderRight = () => (
-    <Pressable onPress={handleNewListPress} style={styles.headerButton}>
+    <Pressable onPress={handleNewCarPress} style={styles.headerButton}>
       <IconSymbol name="plus" color={ICON_COLOR} />
     </Pressable>
-  )
+  );
 
   const renderHeaderLeft = () => (
     <Pressable
@@ -63,26 +73,26 @@ export default function HomeScreen() {
         style={{ marginRight: Platform.select({ default: 0, android: 8 }) }}
       />
     </Pressable>
-  )
+  );
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: "PORTS",
+          title: t("home.title"),
           headerRight: renderHeaderRight,
           headerLeft: renderHeaderLeft,
         }}
       />
       <FlatList
-        data={shoppingListIds}
-        renderItem={({ item: listId }) => <ShoppingListItem listId={listId} />}
+        data={carIds}
+        renderItem={({ item: carId }) => <CarListItem carId={carId} />}
         contentContainerStyle={styles.listContainer}
         contentInsetAdjustmentBehavior="automatic"
         ListEmptyComponent={renderEmptyList}
       />
     </>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -91,8 +101,18 @@ const styles = StyleSheet.create({
   },
   emptyStateContainer: {
     alignItems: "center",
-    gap: 8,
+    gap: 10,
     paddingTop: 100,
+    paddingHorizontal: 32,
+  },
+  emptyTitle: {
+    marginTop: 8,
+    textAlign: "center",
+  },
+  emptySubtitle: {
+    textAlign: "center",
+    color: "gray",
+    lineHeight: 22,
   },
   headerButton: {
     padding: 8,
@@ -102,4 +122,4 @@ const styles = StyleSheet.create({
   headerButtonLeft: {
     paddingLeft: 0,
   },
-})
+});

@@ -1,96 +1,74 @@
-import React, { useEffect, useState } from "react"
-import { Link, Stack, useRouter } from "expo-router"
-import { StyleSheet, Text, View } from "react-native"
-import { BodyScrollView } from "@/components/ui/BodyScrollView"
-import Button from "@/components/ui/button"
-import TextInput from "@/components/ui/text-input"
-import { appleBlue, backgroundColors, emojies } from "@/constants/Colors"
-import { useListCreation } from "@/context/ListCreationContext"
-import { useAddShoppingListCallback } from "@/stores/ShoppingListsStore"
+import React, { useEffect, useState } from "react";
+import { Link, Stack, useRouter } from "expo-router";
+import { StyleSheet, Text, View } from "react-native";
+import { BodyScrollView } from "@/components/ui/BodyScrollView";
+import Button from "@/components/ui/button";
+import TextInput from "@/components/ui/text-input";
+import {
+  appleBlue,
+  backgroundColors,
+  carEmojis,
+} from "@/constants/Colors";
+import { useCarCreation } from "@/context/CarCreationContext";
+import { useAddCarCallback } from "@/stores/CarsStore";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-export default function CreateListScreen() {
-  const [listName, setListName] = useState("")
-  const [listDescription, setListDescription] = useState("")
+export default function CreateCarScreen() {
+  const { t } = useLanguage();
+  const [carName, setCarName] = useState("");
+  const [carDescription, setCarDescription] = useState("");
   const { selectedEmoji, setSelectedEmoji, selectedColor, setSelectedColor } =
-    useListCreation()
+    useCarCreation();
 
-  const router = useRouter()
-  const useAddShoppingList = useAddShoppingListCallback()
+  const router = useRouter();
+  const addCar = useAddCarCallback();
 
   useEffect(() => {
-    setSelectedEmoji(emojies[Math.floor(Math.random() * emojies.length)])
+    setSelectedEmoji(carEmojis[Math.floor(Math.random() * carEmojis.length)]);
     setSelectedColor(
       backgroundColors[Math.floor(Math.random() * backgroundColors.length)]
-    )
+    );
 
     // Cleanup function to reset context when unmounting
     return () => {
-      setSelectedEmoji("")
-      setSelectedColor("")
-    }
-  }, [])
+      setSelectedEmoji("🚗");
+      setSelectedColor("#9CCAFF");
+    };
+  }, []);
 
-  const handleCreateList = () => {
-    if (!listName) {
-      return
+  const handleCreateCar = () => {
+    if (!carName) {
+      return;
     }
 
-    const listId = useAddShoppingList(
-      listName,
-      listDescription,
+    const carId = addCar(
+      carName,
+      carDescription,
       selectedEmoji,
       selectedColor
-    )
-
-    console.log("handleCreateList: ", listId)
+    );
 
     router.replace({
-      pathname: "/list/[listId]",
-      params: { listId },
-    })
-  }
-
-  const handleCreateTestLists = () => {
-    const testListNames = [
-      "J eingcapnphucc",
-      "cingespnitee",
-      "Lacnsang",
-      "Laenvan",
-      "sonaciann",
-      "Tamown",
-    ]
-
-    const testEmojis = [""]
-    const testColors = Object.values(backgroundColors).slice(0, 10)
-
-    testListNames.forEach((name, index) => {
-      useAddShoppingList(
-        name,
-        `This is a test list for ${name}`,
-        testEmojis[index],
-        testColors[index]
-      )
-    })
-
-    // Navigate back to the main list view
-    router.replace("/")
-  }
+      pathname: "/car/[carId]",
+      params: { carId },
+    } as any);
+  };
 
   return (
     <>
       <Stack.Screen
         options={{
           headerLargeTitle: false,
-          headerTitle: "New list",
+          headerTitle: t("car.create.title"),
         }}
       />
       <BodyScrollView contentContainerStyle={styles.scrollViewContent}>
         <View style={styles.inputContainer}>
           <TextInput
-            placeholder="Grocery Essentials"
-            value={listName}
-            onChangeText={setListName}
-            onSubmitEditing={handleCreateList}
+            placeholder={t("car.create.namePlaceholder")}
+            value={carName}
+            onChangeText={setCarName}
+            onSubmitEditing={handleCreateCar}
             returnKeyType="done"
             variant="ghost"
             size="lg"
@@ -123,32 +101,25 @@ export default function CreateListScreen() {
           </Link>
         </View>
         <TextInput
-          placeholder="Description (optional)"
-          value={listDescription}
-          onChangeText={setListDescription}
-          onSubmitEditing={handleCreateList}
+          placeholder={t("car.create.descriptionPlaceholder")}
+          value={carDescription}
+          onChangeText={setCarDescription}
+          onSubmitEditing={handleCreateCar}
           returnKeyType="done"
           variant="ghost"
           inputStyle={styles.descriptionInput}
         />
         <Button
-          onPress={handleCreateList}
-          disabled={!listName}
+          onPress={handleCreateCar}
+          disabled={!carName}
           variant="ghost"
           textStyle={styles.createButtonText}
         >
-          Create list
-        </Button>
-        <Button
-          onPress={handleCreateTestLists}
-          variant="ghost"
-          textStyle={styles.createButtonText}
-        >
-          Create 10 test lists
+          {t("car.create.button")}
         </Button>
       </BodyScrollView>
     </>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -200,4 +171,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-})
+});

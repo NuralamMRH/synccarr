@@ -4,17 +4,19 @@ import QRCode from "react-native-qrcode-svg";
 import { ThemedText } from "@/components/ThemedText";
 import { BodyScrollView } from "@/components/ui/BodyScrollView";
 import Button from "@/components/ui/button";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-export default function ShareListScreen() {
-  const { listId } = useLocalSearchParams() as { listId: string };
+export default function ShareCarScreen() {
+  const { carId } = useLocalSearchParams() as { carId: string };
+  const { t } = useLanguage();
 
-  const handleShareListCode = async () => {
-    const shareMessage = `🛒 Join my shopping list!\n\nPaste this code in the app to start collaborating:\n\n${listId}\n\nDon't have the app yet? Download it here:\nhttps://apps.apple.com/us/app/shopping-list-sync-share/id6739513017`;
+  const handleShareCarCode = async () => {
+    const shareMessage = t("share.message", { code: carId });
 
     try {
       await Share.share({ message: shareMessage });
     } catch (error) {
-      console.error("Error sharing list code:", error);
+      console.error("Error sharing car code:", error);
     }
   };
 
@@ -22,21 +24,21 @@ export default function ShareListScreen() {
     <BodyScrollView contentContainerStyle={styles.container}>
       <View style={styles.heroSection}>
         <ThemedText type="subtitle" style={styles.title}>
-          Scan for complete PO
+          {t("share.title")}
         </ThemedText>
         <ThemedText type="defaultSemiBold" style={styles.subtitle}>
-          Share this QR list with delivery service
+          {t("share.subtitle")}
         </ThemedText>
       </View>
 
       <View style={styles.qrSection}>
         <ThemedText type="defaultSemiBold" style={styles.sectionTitle}>
-          Scan QR Code
+          {t("share.scanTitle")}
         </ThemedText>
         <View style={styles.qrContainer}>
           <QRCode
             size={220}
-            value={`groceries-shopping-list://list/new?listId=${listId}`}
+            value={`synccarr://car/new?carId=${carId}`}
           />
         </View>
       </View>
@@ -44,22 +46,21 @@ export default function ShareListScreen() {
       <View style={styles.divider}>
         <View style={styles.line} />
         <ThemedText type="default" style={styles.orText}>
-          or
+          {t("share.or")}
         </ThemedText>
         <View style={styles.line} />
       </View>
 
       <Button
-        onPress={handleShareListCode}
+        onPress={handleShareCarCode}
         variant="ghost"
         style={styles.shareButton}
       >
-        Share List Code
+        {t("share.button")}
       </Button>
 
       <ThemedText style={styles.disclaimer}>
-        ⚠️ Only share your list with people you trust. Anyone with the code can
-        join and edit your list.
+        {t("share.disclaimer")}
       </ThemedText>
     </BodyScrollView>
   );

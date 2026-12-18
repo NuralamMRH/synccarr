@@ -7,10 +7,12 @@ import { BodyScrollView } from "@/components/ui/BodyScrollView";
 import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
 import { useSignIn } from "@clerk/clerk-expo";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function SignIn() {
   const { signIn, setActive, isLoaded } = useSignIn();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [emailAddress, setEmailAddress] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -66,15 +68,15 @@ export default function SignIn() {
       <TextInput
         autoCapitalize="none"
         value={emailAddress}
-        label="Email"
+        label={t("auth.email")}
         keyboardType="email-address"
-        placeholder="Enter email"
+        placeholder={t("auth.enterEmail")}
         onChangeText={(emailAddress) => setEmailAddress(emailAddress)}
       />
       <TextInput
         value={password}
-        label="Password"
-        placeholder="Enter password"
+        label={t("auth.password")}
+        placeholder={t("auth.enterPassword")}
         secureTextEntry={true}
         onChangeText={(password) => setPassword(password)}
       />
@@ -83,21 +85,21 @@ export default function SignIn() {
         loading={isSigningIn}
         disabled={!emailAddress || !password || isSigningIn}
       >
-        Sign in
+        {t("auth.signIn")}
       </Button>
       <View style={{ marginTop: 16, alignItems: "center" }}>
-        <ThemedText>Don't have an account?</ThemedText>
+        <ThemedText>{t("auth.noAccount")}</ThemedText>
         <Button onPress={() => onNavigatePress("/sign-up")} variant="ghost">
-          Sign up
+          {t("auth.signUp")}
         </Button>
       </View>
       <View style={{ marginTop: 16, alignItems: "center" }}>
-        <ThemedText>Forgot password?</ThemedText>
+        <ThemedText>{t("auth.forgotPassword")}</ThemedText>
         <Button
           onPress={() => onNavigatePress("/reset-password")}
           variant="ghost"
         >
-          Reset password
+          {t("auth.resetPassword")}
         </Button>
       </View>
     </BodyScrollView>

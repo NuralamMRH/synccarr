@@ -3,11 +3,11 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { FlatList, Pressable, View } from "react-native";
 import { backgroundColors } from "@/constants/Colors";
-import { useListCreation } from "@/context/ListCreationContext";
+import { useCarCreation } from "@/context/CarCreationContext";
 
 export default function ColorPickerScreen() {
   const router = useRouter();
-  const { setSelectedColor } = useListCreation();
+  const { setSelectedColor } = useCarCreation();
 
   const handleColorSelect = (color: string) => {
     setSelectedColor(color);

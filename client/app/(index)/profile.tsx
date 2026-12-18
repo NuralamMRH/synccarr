@@ -8,7 +8,6 @@ import {
   StyleSheet,
   Share,
   Pressable,
-  Linking,
 } from "react-native";
 import { ThemedText } from "@/components/ThemedText";
 import { BodyScrollView } from "@/components/ui/BodyScrollView";
@@ -17,11 +16,14 @@ import { appleBlue, appleGreen, appleRed } from "@/constants/Colors";
 import { useClerk, useUser } from "@clerk/clerk-expo";
 import { useEffect } from "react";
 import { IconSymbol } from "@/components/ui/IconSymbol";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { formatEntryDate, toISODate } from "@/lib/carMath";
 
 export default function ProfileScreen() {
   const { user } = useUser();
   const { signOut } = useClerk();
   const router = useRouter();
+  const { t, language, setLanguage } = useLanguage();
 
   const { isUpdateAvailable, isUpdatePending } = Updates.useUpdates();
 
@@ -40,8 +42,8 @@ export default function ProfileScreen() {
       await Updates.fetchUpdateAsync();
     } catch (error) {
       Alert.alert(
-        "Update Failed",
-        "Failed to download the update. Please try again."
+        t("profile.newUpdate"),
+        t("profile.downloadUpdate")
       );
       console.error(error);
     }
@@ -50,19 +52,8 @@ export default function ProfileScreen() {
   const handleShare = async () => {
     try {
       await Share.share({
-        message: "Check out Shopping List: Sync & Share on the App Store!",
-        url: "https://apps.apple.com/us/app/shopping-list-sync-share/id6739513017",
+        message: t("profile.shareMessage"),
       });
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const handleRate = async () => {
-    try {
-      await Linking.openURL(
-        "https://apps.apple.com/us/app/shopping-list-sync-share/id6739513017?action=write-review"
-      );
     } catch (error) {
       console.error(error);
     }
@@ -76,15 +67,15 @@ export default function ProfileScreen() {
   const handleDeleteAccount = async () => {
     try {
       Alert.alert(
-        "Delete account",
-        "Are you sure you want to delete your account? This action is irreversible.",
+        t("auth.deleteAccountTitle"),
+        t("auth.deleteAccountMessage"),
         [
           {
-            text: "Cancel",
+            text: t("common.cancel"),
             style: "cancel",
           },
           {
-            text: "Delete",
+            text: t("auth.deleteAccountConfirm"),
             onPress: async () => {
               await user?.delete();
               router.replace("/(auth)");
@@ -94,7 +85,7 @@ export default function ProfileScreen() {
         ]
       );
     } catch (error) {
-      Alert.alert("Error", "Failed to delete account");
+      Alert.alert(t("common.unknown"), t("auth.deleteAccount"));
       console.error(error);
     }
   };
@@ -114,7 +105,11 @@ export default function ProfileScreen() {
               {user?.emailAddresses[0].emailAddress}
             </ThemedText>
             <ThemedText style={styles.joinDate}>
-              Joined {user?.createdAt?.toDateString()}
+              {t("auth.joined", {
+                date: user?.createdAt
+                  ? formatEntryDate(toISODate(user.createdAt), language)
+                  : "",
+              })}
             </ThemedText>
           </View>
         </View>
@@ -122,41 +117,68 @@ export default function ProfileScreen() {
           <Pressable onPress={handleShare} style={styles.actionButton}>
             <IconSymbol name="square.and.arrow.up" color={appleBlue} />
             <ThemedText type="defaultSemiBold" style={{ color: appleBlue }}>
-              Share app
-            </ThemedText>
-          </Pressable>
-          <Pressable onPress={handleRate} style={styles.actionButton}>
-            <IconSymbol name="star" color={appleBlue} />
-            <ThemedText type="defaultSemiBold" style={{ color: appleBlue }}>
-              Rate app
+              {t("profile.shareApp")}
             </ThemedText>
           </Pressable>
         </View>
       </View>
+
+      <View style={styles.section}>
+        <View style={styles.infoRow}>
+          <ThemedText type="defaultSemiBold">
+            {t("profile.language")}
+          </ThemedText>
+          <View style={styles.languageButtons}>
+            <Button
+              size="sm"
+              variant={language === "en" ? "filled" : "ghost"}
+              onPress={() => setLanguage("en")}
+            >
+              {t("common.english")}
+            </Button>
+            <Button
+              size="sm"
+              variant={language === "bn" ? "filled" : "ghost"}
+              onPress={() => setLanguage("bn")}
+            >
+              {t("common.bangla")}
+            </Button>
+          </View>
+        </View>
+      </View>
+
       <View style={styles.section}>
         <ThemedText type="defaultSemiBold" style={styles.appTitle}>
-          Shopping List: Sync & Share
+          {t("common.appName")}
         </ThemedText>
         <ThemedText type="default" style={styles.version}>
-          v{Application.nativeApplicationVersion}
+          {t("profile.version")} {Application.nativeApplicationVersion}
         </ThemedText>
       </View>
 
       <View style={styles.section}>
         <View style={styles.infoRow}>
-          <ThemedText type="defaultSemiBold">Channel</ThemedText>
+          <ThemedText type="defaultSemiBold">
+            {t("profile.channel")}
+          </ThemedText>
           <ThemedText type="defaultSemiBold">{Updates.channel}</ThemedText>
         </View>
 
         <View style={styles.infoRow}>
-          <ThemedText type="defaultSemiBold">Last update</ThemedText>
+          <ThemedText type="defaultSemiBold">
+            {t("profile.lastUpdate")}
+          </ThemedText>
           <ThemedText type="default">
-            {new Date(Updates.createdAt).toDateString()}
+            {Updates.createdAt
+              ? formatEntryDate(toISODate(new Date(Updates.createdAt)), language)
+              : ""}
           </ThemedText>
         </View>
 
         <View style={styles.infoRow}>
-          <ThemedText type="defaultSemiBold">Update ID</ThemedText>
+          <ThemedText type="defaultSemiBold">
+            {t("profile.updateId")}
+          </ThemedText>
           <ThemedText type="default" style={{ fontSize: 10 }}>
             {Updates.updateId}
           </ThemedText>
@@ -164,24 +186,21 @@ export default function ProfileScreen() {
         {isUpdateAvailable ? (
           <View>
             <ThemedText type="defaultSemiBold" style={styles.updateText}>
-              A new update is available!
+              {t("profile.newUpdate")}
             </ThemedText>
             <Button variant="ghost" onPress={handleUpdate}>
-              Download and install update
+              {t("profile.downloadUpdate")}
             </Button>
           </View>
         ) : (
           <Button
             variant="ghost"
             onPress={() =>
-              Alert.alert(
-                "✅ All clear!",
-                "Even the bugs are taking a day off!"
-              )
+              Alert.alert(t("common.done"), t("profile.noUpdates"))
             }
             textStyle={{ color: appleGreen }}
           >
-            No bug fixes available
+            {t("profile.noUpdates")}
           </Button>
         )}
       </View>
@@ -191,7 +210,7 @@ export default function ProfileScreen() {
         variant="ghost"
         textStyle={{ color: appleRed }}
       >
-        Sign out
+        {t("auth.signOut")}
       </Button>
 
       <Button
@@ -199,7 +218,7 @@ export default function ProfileScreen() {
         variant="ghost"
         textStyle={{ color: "gray" }}
       >
-        Delete account
+        {t("auth.deleteAccount")}
       </Button>
     </BodyScrollView>
   );
@@ -260,6 +279,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 8,
+    gap: 12,
+  },
+  languageButtons: {
+    flexDirection: "row",
+    gap: 4,
   },
   updateText: {
     color: "#34C759",

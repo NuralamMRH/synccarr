@@ -30,11 +30,9 @@ const MAPPING = {
   "square.and.arrow.up": "share",
   "qrcode.viewfinder": "qr-code",
   gear: "settings",
-} as Partial<
-  Record<
-    import("expo-symbols").SymbolViewProps["name"],
-    React.ComponentProps<typeof MaterialIcons>["name"]
-  >
+} as Record<
+  string,
+  React.ComponentProps<typeof MaterialIcons>["name"]
 >;
 
 export type IconSymbolName = keyof typeof MAPPING;

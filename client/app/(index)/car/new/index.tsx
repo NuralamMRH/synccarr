@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import {
   Href,
   useGlobalSearchParams,
-  usePathname,
   useRouter,
 } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -13,8 +12,9 @@ import { BodyScrollView } from "@/components/ui/BodyScrollView";
 import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
 // Constants & Utils
-import { backgroundColors, emojies } from "@/constants/Colors";
-import { useJoinShoppingListCallback } from "@/stores/ShoppingListsStore";
+import { backgroundColors, carEmojis } from "@/constants/Colors";
+import { useJoinCarCallback } from "@/stores/CarsStore";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 const isValidUUID = (id: string | null) => {
   if (!id) return false;
@@ -23,17 +23,18 @@ const isValidUUID = (id: string | null) => {
   return uuidRegex.test(id);
 };
 
-export default function NewListScreen() {
+export default function NewCarScreen() {
   const params = useGlobalSearchParams();
-  const { listId: listIdParam } = params as { listId: string | undefined };
+  const { carId: carIdParam } = params as { carId: string | undefined };
+  const { t } = useLanguage();
 
   const router = useRouter();
-  const joinShoppingListCallback = useJoinShoppingListCallback();
-  const [listId, setListId] = useState<string | null>(listIdParam);
-  const isValidListId = useMemo(() => isValidUUID(listId), [listId]);
+  const joinCarCallback = useJoinCarCallback();
+  const [carId, setCarId] = useState<string | null>(carIdParam ?? null);
+  const isValidCarId = useMemo(() => isValidUUID(carId), [carId]);
 
   const randomEmoji = useMemo(
-    () => emojies[Math.floor(Math.random() * emojies.length)],
+    () => carEmojis[Math.floor(Math.random() * carEmojis.length)],
     []
   );
 
@@ -51,17 +52,17 @@ export default function NewListScreen() {
     }
   };
 
-  const handleJoinList = () => {
-    if (listId && isValidUUID(listId)) {
-      joinShoppingListCallback(listId);
+  const handleJoinCar = () => {
+    if (carId && isValidUUID(carId)) {
+      joinCarCallback(carId);
 
       // dismissTo method is not working due to a bug in react-native-screens
       router.dismiss();
       setTimeout(() => {
         router.push({
-          pathname: "/list/[listId]",
-          params: { listId },
-        });
+          pathname: "/car/[carId]",
+          params: { carId },
+        } as any);
       }, 100);
     }
   };
@@ -77,45 +78,47 @@ export default function NewListScreen() {
             backgroundColor={randomBackgroundColor}
           />
           <ThemedText type="subtitle" style={styles.title}>
-            Better Together
+            {t("car.new.heroTitle")}
           </ThemedText>
           <ThemedText type="defaultSemiBold" style={styles.subtitle}>
-            Create shared shopping lists and collaborate in real-time with
-            family and friends
+            {t("car.new.heroSubtitle")}
           </ThemedText>
         </View>
 
         <View style={styles.actionSection}>
-          <Button onPress={() => handleDismissTo("/list/new/create")}>
-            Create new list
+          <Button
+            onPress={() => handleDismissTo("/car/new/create" as Href)}
+          >
+            {t("car.new.create")}
           </Button>
 
           <View style={styles.divider}>
             <View style={styles.line} />
             <ThemedText type="default" style={styles.orText}>
-              or join existing
+              {t("car.new.orJoin")}
             </ThemedText>
             <View style={styles.line} />
           </View>
 
           <View style={styles.joinSection}>
             <TextInput
-              placeholder="Enter a list code"
-              value={listId}
-              onChangeText={setListId}
+              placeholder={t("car.new.enterCode")}
+              value={carId}
+              onChangeText={setCarId}
               onSubmitEditing={(e) => {
-                joinShoppingListCallback(e.nativeEvent.text);
+                joinCarCallback(e.nativeEvent.text);
               }}
               containerStyle={{ marginBottom: 0 }}
+              autoCapitalize="none"
             />
-            <Button onPress={handleJoinList} disabled={!isValidListId}>
-              Join list
+            <Button onPress={handleJoinCar} disabled={!isValidCarId}>
+              {t("car.new.join")}
             </Button>
             <Button
               variant="ghost"
-              onPress={() => handleDismissTo("/list/new/scan")}
+              onPress={() => handleDismissTo("/car/new/scan" as Href)}
             >
-              Scan QR code
+              {t("car.new.scan")}
             </Button>
           </View>
         </View>
@@ -153,9 +156,6 @@ const styles = StyleSheet.create({
   actionSection: {
     gap: 24,
   },
-  buttonIcon: {
-    marginRight: 8,
-  },
   divider: {
     flexDirection: "row",
     alignItems: "center",
@@ -171,19 +171,5 @@ const styles = StyleSheet.create({
   },
   joinSection: {
     gap: 16,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-  },
-  textInput: {
-    flex: 1,
-  },
-  qrButton: {
-    marginBottom: 16,
-  },
-  joinButton: {
-    marginTop: 8,
   },
 });

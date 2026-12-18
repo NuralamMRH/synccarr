@@ -6,10 +6,12 @@ import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
 import { isClerkAPIResponseError, useSignIn } from "@clerk/clerk-expo";
 import { ClerkAPIError } from "@clerk/types";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function ResetPassword() {
   const { isLoaded, signIn, setActive } = useSignIn();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [emailAddress, setEmailAddress] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -61,14 +63,14 @@ export default function ResetPassword() {
       <BodyScrollView contentContainerStyle={{ padding: 16 }}>
         <TextInput
           value={code}
-          label={`Enter the verification code we sent to ${emailAddress}`}
-          placeholder="Enter your verification code"
+          label={t("auth.verificationLabel", { email: emailAddress })}
+          placeholder={t("auth.verificationPlaceholder")}
           onChangeText={setCode}
         />
         <TextInput
           value={password}
-          label="Enter your new password"
-          placeholder="Enter your new password"
+          label={t("auth.newPassword")}
+          placeholder={t("auth.newPassword")}
           secureTextEntry
           onChangeText={setPassword}
         />
@@ -78,7 +80,7 @@ export default function ResetPassword() {
           </ThemedText>
         ))}
         <Button onPress={onVerifyPress} disabled={!code || !password}>
-          Reset password
+          {t("auth.resetPassword")}
         </Button>
       </BodyScrollView>
     );
@@ -89,12 +91,12 @@ export default function ResetPassword() {
       <TextInput
         autoCapitalize="none"
         value={emailAddress}
-        placeholder="Enter email"
+        placeholder={t("auth.enterEmail")}
         keyboardType="email-address"
         onChangeText={setEmailAddress}
       />
       <Button onPress={onResetPasswordPress} disabled={!emailAddress}>
-        Continue
+        {t("common.continue")}
       </Button>
       {errors.map((error) => (
         <ThemedText key={error.longMessage} style={{ color: "red" }}>

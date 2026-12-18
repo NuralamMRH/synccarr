@@ -1,121 +1,97 @@
 import React from "react";
-import { useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
-import { ThemedText } from "@/components/ThemedText";
+import { Alert } from "react-native";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import CarEntryForm, {
+  CarEntryFormValues,
+} from "@/components/CarEntryForm";
 import { BodyScrollView } from "@/components/ui/BodyScrollView";
-import TextInput from "@/components/ui/text-input";
+import Button from "@/components/ui/button";
 import {
-  useShoppingListProductCell,
-  useShoppingListProductCreatedByNickname,
-  useShoppingListUserNicknames,
-} from "@/stores/ShoppingListStore";
+  useCarEntryCell,
+  useCarEntryCreatedByNickname,
+  useDelCarEntryCallback,
+} from "@/stores/CarStore";
+import { useLanguage } from "@/i18n/LanguageContext";
 
-export default function ProductScreen() {
-  const { listId, productId } = useLocalSearchParams() as {
-    listId: string;
-    productId: string;
+export default function EntryScreen() {
+  const { carId, entryId } = useLocalSearchParams() as {
+    carId: string;
+    entryId: string;
   };
-  const [name, setName] = useShoppingListProductCell(listId, productId, "name");
-  const [quantity, setQuantity] = useShoppingListProductCell(
-    listId,
-    productId,
-    "quantity"
+  const router = useRouter();
+  const { t } = useLanguage();
+
+  const [category, setCategory] = useCarEntryCell(
+    carId,
+    entryId,
+    "category"
   );
-  const [units, setUnits] = useShoppingListProductCell(
-    listId,
-    productId,
-    "units"
-  );
-  const [notes, setNotes] = useShoppingListProductCell(
-    listId,
-    productId,
-    "notes"
-  );
-  const createdBy = useShoppingListProductCreatedByNickname(listId, productId);
-  const [createdAt] = useShoppingListProductCell(
-    listId,
-    productId,
-    "createdAt"
-  );
-  const userNicknames = useShoppingListUserNicknames(listId);
+  const [amount, setAmount] = useCarEntryCell(carId, entryId, "amount");
+  const [date, setDate] = useCarEntryCell(carId, entryId, "date");
+  const [note, setNote] = useCarEntryCell(carId, entryId, "note");
+  const [createdAt] = useCarEntryCell(carId, entryId, "createdAt");
+  const [, setUpdatedAt] = useCarEntryCell(carId, entryId, "updatedAt");
+  const createdBy = useCarEntryCreatedByNickname(carId, entryId);
+  const deleteEntry = useDelCarEntryCallback(carId, entryId);
+
+  if (category === undefined) {
+    return null;
+  }
+
+  const handleSubmit = (values: CarEntryFormValues) => {
+    setCategory(values.category);
+    setAmount(values.amount);
+    setDate(values.date);
+    setNote(values.note);
+    setUpdatedAt(new Date().toISOString());
+    router.back();
+  };
+
+  const handleDelete = () => {
+    Alert.alert(t("entry.delete"), "", [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("common.delete"),
+        style: "destructive",
+        onPress: () => {
+          deleteEntry();
+          router.back();
+        },
+      },
+    ]);
+  };
 
   return (
-    <BodyScrollView
-      contentContainerStyle={{
-        padding: 16,
-        paddingBottom: 100,
-      }}
-    >
-      <FieldItem label="Product name" value={name} onChangeText={setName} />
-      <FieldItem label="Created by" value={createdBy ?? "unknown"} />
-      <FieldItem
-        label="Created at"
-        value={createdAt ? new Date(createdAt).toDateString() : "unknown"}
+    <>
+      <Stack.Screen
+        options={{
+          headerLargeTitle: false,
+          headerTitle: t("entry.edit.title"),
+          headerLeft: () => (
+            <Button variant="ghost" onPress={router.back}>
+              {t("common.cancel")}
+            </Button>
+          ),
+        }}
       />
-      <FieldItem
-        label="Quantity"
-        value={quantity.toString()}
-        onChangeText={(value) => setQuantity(Number(value))}
-      />
-      <FieldItem label="Units" value={units} onChangeText={setUnits} />
-      <View
-        style={{
-          gap: 8,
+      <BodyScrollView
+        contentContainerStyle={{
+          padding: 16,
+          paddingBottom: 100,
         }}
       >
-        <ThemedText type="defaultSemiBold">Notes</ThemedText>
-        <TextInput
-          value={notes ?? "(none)"}
-          editable={true}
-          onChangeText={setNotes}
-          variant="ghost"
-          placeholder="Add a note..."
-          size="sm"
-          inputStyle={{ padding: 0 }}
+        <CarEntryForm
+          initialCategory={category}
+          initialAmount={amount}
+          initialDate={date}
+          initialNote={note}
+          submitLabel={t("common.save")}
+          onSubmit={handleSubmit}
+          onDelete={handleDelete}
+          createdBy={createdBy ?? t("common.unknownUser")}
+          createdAt={createdAt}
         />
-      </View>
-      <ThemedText type="defaultSemiBold">Shared with</ThemedText>
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-        {userNicknames.map((nickname, index) => (
-          <ThemedText key={nickname} type="default">
-            {nickname}
-            {index < userNicknames.length - 1 ? ", " : ""}
-          </ThemedText>
-        ))}
-      </View>
-    </BodyScrollView>
-  );
-}
-
-function FieldItem({
-  label,
-  value,
-  onChangeText,
-}: {
-  label: string;
-  value: string;
-  onChangeText?: (value: string) => void;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "baseline",
-        gap: 8,
-      }}
-    >
-      <ThemedText type="defaultSemiBold">{label}</ThemedText>
-      <TextInput
-        value={value}
-        editable={onChangeText !== undefined}
-        onChangeText={onChangeText}
-        variant="ghost"
-        placeholder="..."
-        size="sm"
-        containerStyle={{ maxWidth: "60%" }}
-        inputStyle={{ padding: 0, margin: 0, textAlign: "right" }}
-      />
-    </View>
+      </BodyScrollView>
+    </>
   );
 }

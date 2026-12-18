@@ -1,8 +1,10 @@
 import { Redirect, Stack } from "expo-router";
 import { useAuth } from "@clerk/clerk-expo";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function AuthRoutesLayout() {
   const { isLoaded, isSignedIn } = useAuth();
+  const { t } = useLanguage();
 
   if (!isLoaded) return null;
 
@@ -10,6 +12,7 @@ export default function AuthRoutesLayout() {
 
   return (
     <Stack
+      id="auth-stack"
       screenOptions={{
         ...(process.env.EXPO_OS !== "ios"
           ? {}
@@ -26,11 +29,11 @@ export default function AuthRoutesLayout() {
             }),
       }}
     >
-      <Stack.Screen name="index" options={{ headerTitle: "Sign in" }} />
-      <Stack.Screen name="sign-up" options={{ headerTitle: "Sign up" }} />
+      <Stack.Screen name="index" options={{ headerTitle: t("auth.signIn") }} />
+      <Stack.Screen name="sign-up" options={{ headerTitle: t("auth.signUp") }} />
       <Stack.Screen
         name="reset-password"
-        options={{ headerTitle: "Reset password" }}
+        options={{ headerTitle: t("auth.resetPassword") }}
       />
     </Stack>
   );

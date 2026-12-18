@@ -8,12 +8,14 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { ThemedText } from "@/components/ThemedText";
 import Button from "@/components/ui/button";
-import { useJoinShoppingListCallback } from "@/stores/ShoppingListsStore";
+import { useJoinCarCallback } from "@/stores/CarsStore";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function ScanQRCode() {
   const [permission, requestPermission] = useCameraPermissions();
-  const joinShoppingListCallback = useJoinShoppingListCallback();
+  const joinCarCallback = useJoinCarCallback();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [qrCodeDetected, setQrCodeDetected] = useState<string>("");
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -26,25 +28,24 @@ export default function ScanQRCode() {
     return (
       <View style={styles.container}>
         <ThemedText style={styles.message}>
-          We need your permission to show the camera
+          {t("scan.permission")}
         </ThemedText>
         <Button onPress={requestPermission} variant="ghost">
-          Grant permission
+          {t("scan.grant")}
         </Button>
       </View>
     );
   }
 
-  const handleConfirmJoinList = () => {
-    joinShoppingListCallback(qrCodeDetected);
+  const handleConfirmJoinCar = () => {
+    joinCarCallback(qrCodeDetected);
     if (router.canDismiss()) {
       router.dismiss();
     }
-    console.log("qrCodeDetected: ", qrCodeDetected);
     router.push({
-      pathname: "/list/[listId]",
-      params: { listId: qrCodeDetected },
-    });
+      pathname: "/car/[carId]",
+      params: { carId: qrCodeDetected },
+    } as any);
   };
 
   const handleBarcodeScanned = (
@@ -52,16 +53,11 @@ export default function ScanQRCode() {
   ) => {
     const qrCodeUrl = barcodeScanningResult.data;
 
-    console.log("qrCodeUrl", qrCodeUrl);
-
-    // Extract listId from QR code URL
-    const listIdMatch = qrCodeUrl.match(/listId=([^&]+)/);
-    if (listIdMatch) {
-      const listId = listIdMatch[1];
-
-      console.log("listId: ", listId);
-
-      setQrCodeDetected(listId);
+    // Extract carId from QR code URL
+    const carIdMatch = qrCodeUrl.match(/carId=([^&]+)/);
+    if (carIdMatch) {
+      const carId = carIdMatch[1];
+      setQrCodeDetected(carId);
 
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
@@ -86,15 +82,15 @@ export default function ScanQRCode() {
         {qrCodeDetected ? (
           <View style={styles.detectedContainer}>
             <ThemedText style={styles.detectedText} type="title">
-              🥳 QR code detected!!!
+              {t("scan.detected")}
             </ThemedText>
-            <Button onPress={handleConfirmJoinList} variant="ghost">
-              Join list
+            <Button onPress={handleConfirmJoinCar} variant="ghost">
+              {t("scan.join")}
             </Button>
           </View>
         ) : (
           <ThemedText style={styles.instructionText} type="defaultSemiBold">
-            Point the camera at a valid Shopping List QR Code
+            {t("scan.instruction")}
           </ThemedText>
         )}
       </View>

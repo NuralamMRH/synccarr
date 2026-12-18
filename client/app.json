@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Shopping List",
-    "slug": "groceries-shopping-list",
-    "version": "1.1.0",
+    "name": "SyncCarr",
+    "slug": "sync-carr",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "groceries-shopping-list",
+    "scheme": "synccarr",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.rancoded.groceries-shopping-list",
+      "bundleIdentifier": "com.rancoded.synccarr",
       "icon": {
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/icon-dark.png",
@@ -29,7 +29,7 @@
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
       ],
-      "package": "com.rancoded.groceriesshoppinglist"
+      "package": "com.rancoded.synccarr"
     },
     "web": {
       "bundler": "metro",
@@ -54,13 +54,14 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to scan QR codes"
+          "cameraPermission": "Allow SyncCarr to scan car QR codes"
         }
       ],
       "expo-sqlite",
       "expo-secure-store",
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
@@ -73,6 +74,6 @@
         "projectId": "9a747098-598e-4c60-8b50-1320ef530ec7"
       }
     },
-    "runtimeVersion": "1.1.0"
+    "runtimeVersion": "2.0.0"
   }
 }

@@ -7,10 +7,12 @@ import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
 import { isClerkAPIResponseError, useSignUp } from "@clerk/clerk-expo";
 import { ClerkAPIError } from "@clerk/types";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function SignUpScreen() {
   const { isLoaded, signUp, setActive } = useSignUp();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [emailAddress, setEmailAddress] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -87,8 +89,8 @@ export default function SignUpScreen() {
       <BodyScrollView contentContainerStyle={{ padding: 16 }}>
         <TextInput
           value={code}
-          label={`Enter the verification code we sent to ${emailAddress}`}
-          placeholder="Enter your verification code"
+          label={t("auth.verificationLabel", { email: emailAddress })}
+          placeholder={t("auth.verificationPlaceholder")}
           onChangeText={(code) => setCode(code)}
         />
         <Button
@@ -96,7 +98,7 @@ export default function SignUpScreen() {
           disabled={!code || isLoading}
           loading={isLoading}
         >
-          Verify
+          {t("auth.verify")}
         </Button>
         {errors.map((error) => (
           <ThemedText key={error.longMessage} style={{ color: "red" }}>
@@ -112,13 +114,13 @@ export default function SignUpScreen() {
       <TextInput
         autoCapitalize="none"
         value={emailAddress}
-        placeholder="Enter email"
+        placeholder={t("auth.enterEmail")}
         keyboardType="email-address"
         onChangeText={(email) => setEmailAddress(email)}
       />
       <TextInput
         value={password}
-        placeholder="Enter password"
+        placeholder={t("auth.enterPassword")}
         secureTextEntry={true}
         onChangeText={(password) => setPassword(password)}
       />
@@ -127,7 +129,7 @@ export default function SignUpScreen() {
         disabled={!emailAddress || !password || isLoading}
         loading={isLoading}
       >
-        Continue
+        {t("common.continue")}
       </Button>
       {errors.map((error) => (
         <ThemedText key={error.longMessage} style={{ color: "red" }}>

@@ -2,78 +2,31 @@ import React from "react";
 import { useNetworkState } from "expo-network";
 import { Redirect, router, Stack } from "expo-router";
 import { Alert } from "react-native";
-import {
-  Provider as TinyBaseProvider,
-  useStore,
-  useStoreIds,
-} from "tinybase/ui-react";
+import { Provider as TinyBaseProvider } from "tinybase/ui-react";
 import { Inspector } from "tinybase/ui-react-inspector";
 import { Button } from "@/components/ui/button";
-import { ListCreationProvider } from "@/context/ListCreationContext";
-import ShoppingListsStore from "@/stores/ShoppingListsStore";
+import { CarCreationProvider } from "@/context/CarCreationContext";
+import CarsStore from "@/stores/CarsStore";
 import { SignedIn, useUser } from "@clerk/clerk-expo";
+import { useLanguage } from "@/i18n/LanguageContext";
 
 export const unstable_settings = {
   initialRouteName: "index",
 };
 
-function StoreLogger({ storeId }: { storeId: string }) {
-  const store = useStore(storeId);
-  React.useEffect(() => {
-    try {
-      const getTableIds = (store as any).getTableIds
-        ? (store as any).getTableIds()
-        : Object.keys(store.getTables());
-      const tablesDump: Record<string, any> = {};
-      getTableIds.forEach((tableId: string) => {
-        const rowIds = (store as any).getRowIds
-          ? (store as any).getRowIds(tableId)
-          : Object.keys((store as any).getTable(tableId) || {});
-        const rowsDump: Record<string, any> = {};
-        rowIds.forEach((rowId: string) => {
-          const row = (store as any).getRow
-            ? (store as any).getRow(tableId, rowId)
-            : ((store as any).getTable(tableId) || {})[rowId];
-          rowsDump[rowId] = row;
-        });
-        tablesDump[tableId] = rowsDump;
-      });
-      const valuesDump = store.getValues();
-      const payload = { storeId, tables: tablesDump, values: valuesDump };
-      console.log("TinybaseStore", JSON.stringify(payload, null, 2));
-    } catch (error) {
-      console.log("TinybaseStoreLogError", { storeId, error });
-    }
-  }, [storeId, store]);
-  return null;
-}
-
-function StoreLogs() {
-  const storeIds = useStoreIds();
-  return (
-    <>
-      {storeIds.map((id) => (
-        <StoreLogger key={id} storeId={id} />
-      ))}
-    </>
-  );
-}
-
 export default function AppIndexLayout() {
   const { user } = useUser();
   const networkState = useNetworkState();
+  const { t } = useLanguage();
 
   React.useEffect(() => {
     if (
       !networkState.isConnected &&
       networkState.isInternetReachable === false
     ) {
-      Alert.alert(
-        "🔌 You are offline",
-        "You can keep using the app! Your changes will be saved locally and synced when you are back online."
-      );
+      Alert.alert(t("offline.title"), t("offline.message"));
     }
-  }, [networkState.isConnected, networkState.isInternetReachable]);
+  }, [networkState.isConnected, networkState.isInternetReachable, t]);
 
   if (!user) {
     return <Redirect href="/(auth)" />;
@@ -82,10 +35,10 @@ export default function AppIndexLayout() {
   return (
     <SignedIn>
       <TinyBaseProvider>
-        <ShoppingListsStore />
-        <ListCreationProvider>
-          <StoreLogs />
+        <CarsStore />
+        <CarCreationProvider>
           <Stack
+            id="index-stack"
             screenOptions={{
               ...(process.env.EXPO_OS !== "ios"
                 ? {}
@@ -96,14 +49,14 @@ export default function AppIndexLayout() {
                     headerLargeTitleShadowVisible: false,
                     headerShadowVisible: true,
                     headerLargeStyle: {
-                      // NEW: Make the large title transparent to match the background.
+                      // Make the large title transparent to match the background.
                       backgroundColor: "transparent",
                     },
                   }),
             }}
           >
             <Stack.Screen
-              name="list/new/index"
+              name="car/new/index"
               options={{
                 presentation: "formSheet",
                 sheetGrabberVisible: true,
@@ -111,55 +64,55 @@ export default function AppIndexLayout() {
               }}
             />
             <Stack.Screen
-              name="list/[listId]/edit"
+              name="car/[carId]/edit"
               options={{
                 presentation: "formSheet",
                 sheetAllowedDetents: [0.5, 0.75, 1],
                 sheetGrabberVisible: true,
                 headerLargeTitle: false,
-                headerTitle: "Edit list",
+                headerTitle: t("car.detail.edit"),
               }}
             />
             <Stack.Screen
-              name="list/[listId]/product/new"
+              name="car/[carId]/entry/new"
               options={{
                 presentation: "formSheet",
                 sheetAllowedDetents: [0.8, 1],
                 sheetGrabberVisible: true,
                 headerLargeTitle: false,
-                headerTitle: "Add product",
+                headerTitle: t("entry.new.title"),
               }}
             />
             <Stack.Screen
-              name="list/new/scan"
+              name="car/new/scan"
               options={{
                 presentation: "fullScreenModal",
                 headerLargeTitle: false,
-                headerTitle: "Scan QR code",
+                headerTitle: t("car.new.scan"),
                 headerLeft: () => (
                   <Button variant="ghost" onPress={() => router.back()}>
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                 ),
               }}
             />
             <Stack.Screen
-              name="list/[listId]/product/[productId]"
+              name="car/[carId]/entry/[entryId]"
               options={{
                 presentation: "formSheet",
                 sheetAllowedDetents: [0.75, 1],
                 sheetGrabberVisible: true,
                 headerLargeTitle: false,
-                headerTitle: "Details",
+                headerTitle: t("entry.edit.title"),
               }}
             />
             <Stack.Screen
-              name="list/[listId]/share"
+              name="car/[carId]/share"
               options={{
                 presentation: "formSheet",
                 sheetGrabberVisible: true,
                 headerLargeTitle: false,
-                headerTitle: "Invite",
+                headerTitle: t("share.title"),
               }}
             />
             <Stack.Screen
@@ -176,7 +129,7 @@ export default function AppIndexLayout() {
               options={{
                 presentation: "formSheet",
                 headerLargeTitle: false,
-                headerTitle: "Choose an emoji",
+                headerTitle: t("emojiPicker.title"),
                 sheetAllowedDetents: [0.5, 0.75, 1],
                 sheetGrabberVisible: true,
               }}
@@ -186,13 +139,13 @@ export default function AppIndexLayout() {
               options={{
                 presentation: "formSheet",
                 headerLargeTitle: false,
-                headerTitle: "Choose a color",
+                headerTitle: t("colorPicker.title"),
                 sheetAllowedDetents: [0.5, 0.75, 1],
                 sheetGrabberVisible: true,
               }}
             />
           </Stack>
-        </ListCreationProvider>
+        </CarCreationProvider>
 
         {process.env.EXPO_OS === "web" ? <Inspector /> : null}
       </TinyBaseProvider>
