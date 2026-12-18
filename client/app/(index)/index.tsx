@@ -17,6 +17,7 @@ import {
 } from "@/components/AppHeader";
 import { IconCircle } from "@/components/IconCircle";
 import CarListItem from "@/components/CarListItem";
+import NativeAdCard from "@/components/NativeAdCard";
 import { ThemedText } from "@/components/ThemedText";
 import Button from "@/components/ui/button";
 import { IconSymbol } from "@/components/ui/IconSymbol";
@@ -208,6 +209,7 @@ export default function HomeScreen() {
         contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={listHeader}
         ListEmptyComponent={renderEmptyList}
+        ListFooterComponent={carIds.length > 0 ? <NativeAdCard /> : null}
         showsVerticalScrollIndicator={false}
       />
     </>

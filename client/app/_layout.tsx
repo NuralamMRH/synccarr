@@ -14,6 +14,7 @@ import { StatusBar } from "react-native";
 import { LanguageProvider, useLanguage } from "@/i18n/LanguageContext";
 import LanguageSelectScreen from "@/components/LanguageSelectScreen";
 import { ThemedView } from "@/components/ThemedView";
+import { AdsProvider } from "@/components/AdsProvider";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -95,7 +96,9 @@ function RootContent() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <ClerkLoaded>
-        <Slot />
+        <AdsProvider>
+          <Slot />
+        </AdsProvider>
       </ClerkLoaded>
     </ClerkProvider>
   );

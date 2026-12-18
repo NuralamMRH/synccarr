@@ -226,6 +226,8 @@ export const en = {
   "emojiPicker.title": "Choose an emoji",
   "colorPicker.title": "Choose a color",
 
+  "ads.sponsored": "Sponsored",
+
   "misc.sampleCarName": "Sample Car",
 } as const;
 
@@ -456,6 +458,8 @@ export const bn: Record<TranslationKey, string> = {
 
   "emojiPicker.title": "ইমোজি নির্বাচন করুন",
   "colorPicker.title": "রঙ নির্বাচন করুন",
+
+  "ads.sponsored": "স্পনসরড",
 
   "misc.sampleCarName": "নমুনা গাড়ি",
 };
