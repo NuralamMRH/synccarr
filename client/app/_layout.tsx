@@ -4,18 +4,12 @@ import { enableScreens } from "react-native-screens";
 enableScreens();
 import { useEffect } from "react";
 import { useFonts } from "expo-font";
-import { Slot } from "expo-router";
+import { DarkTheme, DefaultTheme, Slot, ThemeProvider, type Theme } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { tokenCache } from "@/cache";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { ClerkLoaded, ClerkProvider } from "@clerk/clerk-expo";
-import {
-  DarkTheme,
-  DefaultTheme,
-  Theme,
-  ThemeProvider,
-} from "@react-navigation/native";
 import { StatusBar } from "react-native";
 import { LanguageProvider, useLanguage } from "@/i18n/LanguageContext";
 import LanguageSelectScreen from "@/components/LanguageSelectScreen";
