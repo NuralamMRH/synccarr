@@ -20,7 +20,7 @@ import {
 } from "@/stores/CarStore";
 import { getCarCategory } from "@/constants/CarCategories";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { formatEntryDate, formatTk, toAmount } from "@/lib/carMath";
+import { formatEntryDate, formatTk, formatWeekRange, toAmount } from "@/lib/carMath";
 import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { ThemedText } from "./ThemedText";
 import { IconSymbol } from "./ui/IconSymbol";
@@ -43,6 +43,7 @@ export default function CarEntryItem({
   const [date] = useCarEntryCell(carId, entryId, "date");
   const [note] = useCarEntryCell(carId, entryId, "note");
   const [splitWeeks] = useCarEntryCell(carId, entryId, "splitWeeks");
+  const [weekStart] = useCarEntryCell(carId, entryId, "weekStart");
 
   const categoryInfo = getCarCategory(category);
   const isIncome = categoryInfo.direction === "income";
@@ -131,6 +132,9 @@ export default function CarEntryItem({
           ) : null}
           <ThemedText style={styles.meta} numberOfLines={1}>
             {formatEntryDate(date ?? "", language)}
+            {weekStart
+              ? ` · ${t("entry.week")}: ${formatWeekRange(weekStart, language)}`
+              : ""}
             {Number(splitWeeks) === 2
               ? ` · ${t("entry.twoWeeksBadge")}`
               : ""}

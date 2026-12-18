@@ -136,6 +136,54 @@ describe("carMath", () => {
     );
   });
 
+  it("assigns a late entry to the week it belongs to", () => {
+    const late = [
+      {
+        category: "uberCash",
+        amount: 1000,
+        date: "2026-12-15",
+        weekStart: "2026-12-07",
+      },
+    ];
+
+    expect(
+      computePeriodTotals(late, { period: "week", weekStart: "2026-12-07" })
+        .income
+    ).toBe(1000);
+    expect(
+      computePeriodTotals(late, { period: "week", weekStart: "2026-12-14" })
+        .income
+    ).toBe(0);
+
+    expect(
+      filterEntriesByPeriod(late, {
+        period: "week",
+        weekStart: "2026-12-07",
+      })
+    ).toHaveLength(1);
+    expect(
+      filterEntriesByPeriod(late, {
+        period: "week",
+        weekStart: "2026-12-14",
+      })
+    ).toHaveLength(0);
+
+    expect(getAvailableWeeks(late)).toContain("2026-12-07");
+
+    const lateMonth = [
+      {
+        category: "offline",
+        amount: 500,
+        date: "2026-01-02",
+        weekStart: "2025-12-29",
+      },
+    ];
+    expect(
+      computePeriodTotals(lateMonth, { period: "month", month: "2025-12" })
+        .income
+    ).toBe(500);
+  });
+
   it("lists available months and weeks newest first", () => {
     expect(getAvailableMonths(entries)).toEqual(["2026-12", "2026-09"]);
     expect(getAvailableWeeks(entries)).toContain("2026-12-14");

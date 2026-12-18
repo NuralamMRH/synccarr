@@ -6,6 +6,7 @@ export type EntryLike = {
   amount: number | string;
   date: string;
   splitWeeks?: number | string;
+  weekStart?: string;
 };
 
 export type CarTotals = {
@@ -171,12 +172,6 @@ export const computeTotals = (entries: EntryLike[]): CarTotals => {
 export const monthKey = (date: string) =>
   typeof date === "string" && date.length >= 7 ? date.slice(0, 7) : "";
 
-export const filterEntriesByMonth = <T extends EntryLike>(
-  entries: T[],
-  month?: string
-): T[] =>
-  month ? entries.filter((entry) => monthKey(entry.date) === month) : entries;
-
 export const getAvailableMonths = (entries: EntryLike[]) => {
   const months = new Set<string>();
   expandEntriesByWeeks(entries).forEach((entry) => {
@@ -238,6 +233,23 @@ export const weekKey = (date: string) => {
   return isValidDate(value) ? getWeekStartISO(value) : "";
 };
 
+// Returns the date used to group an entry into a week or month. A late entry
+// can be assigned to an earlier week via `weekStart`, even when it was recorded
+// on a later date (for example an entry made on 15 Dec for 7-13 Dec).
+export const entryPeriodDate = (entry: EntryLike) => {
+  const override =
+    typeof entry.weekStart === "string" ? entry.weekStart.slice(0, 10) : "";
+  return isValidDate(override) ? getWeekStartISO(override) : entry.date;
+};
+
+export const filterEntriesByMonth = <T extends EntryLike>(
+  entries: T[],
+  month?: string
+): T[] =>
+  month
+    ? entries.filter((entry) => monthKey(entryPeriodDate(entry)) === month)
+    : entries;
+
 export const getAvailableWeeks = (entries: EntryLike[]) => {
   const weeks = new Set<string>();
   expandEntriesByWeeks(entries).forEach((entry) => {
@@ -260,20 +272,20 @@ export const currentMonthFilter = (): DashboardFilter => ({
 });
 
 // A 2-week entry is split equally between its own week and the previous week.
+// The base week comes from `weekStart` when set, otherwise from the entry date.
 export const expandEntriesByWeeks = (entries: EntryLike[]): EntryLike[] => {
   const expanded: EntryLike[] = [];
   entries.forEach((entry) => {
     const parsedWeeks = Math.round(toAmount(entry.splitWeeks ?? 1));
     const weeks = Math.max(1, Math.min(12, parsedWeeks || 1));
     const amount = toAmount(entry.amount);
+    const baseDate = entryPeriodDate(entry);
     for (let index = 0; index < weeks; index += 1) {
       expanded.push({
         ...entry,
+        weekStart: undefined,
         amount: amount / weeks,
-        date:
-          index === 0
-            ? entry.date
-            : addDaysISO(entry.date, -7 * index),
+        date: index === 0 ? baseDate : addDaysISO(baseDate, -7 * index),
       });
     }
   });
@@ -286,12 +298,15 @@ export const filterEntriesByPeriod = <T extends EntryLike>(
 ): T[] => {
   if (filter.period === "all") return entries;
   if (filter.period === "month") {
-    return entries.filter((entry) => monthKey(entry.date) === filter.month);
+    return entries.filter(
+      (entry) => monthKey(entryPeriodDate(entry)) === filter.month
+    );
   }
   const weekEnd = getWeekEndISO(filter.weekStart);
-  return entries.filter(
-    (entry) => entry.date >= filter.weekStart && entry.date <= weekEnd
-  );
+  return entries.filter((entry) => {
+    const value = entryPeriodDate(entry);
+    return value >= filter.weekStart && value <= weekEnd;
+  });
 };
 
 export const computePeriodTotals = (

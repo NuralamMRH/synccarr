@@ -164,6 +164,12 @@ export const en = {
   "entry.twoWeeksHint":
     "Split equally between this week and the previous week in weekly view.",
   "entry.twoWeeksBadge": "2 weeks",
+  "entry.week": "Week",
+  "entry.weekAuto": "Auto (entry date)",
+  "entry.weekAutoHint": "Use the week of the entry date",
+  "entry.weekHint":
+    "Adding a late entry? Pick the week it belongs to so it counts in that week.",
+  "entry.weekPickerTitle": "Which week?",
   "entry.stepCategory": "Step 1 of 2 · Select category",
   "entry.stepDetails": "Step 2 of 2 · Entry details",
   "entry.previousStep": "Previous step",
@@ -389,6 +395,12 @@ export const bn: Record<TranslationKey, string> = {
   "entry.twoWeeksHint":
     "সাপ্তাহিক ভিউতে এই সপ্তাহ ও আগের সপ্তাহে সমানভাবে ভাগ হবে।",
   "entry.twoWeeksBadge": "২ সপ্তাহ",
+  "entry.week": "সপ্তাহ",
+  "entry.weekAuto": "স্বয়ংক্রিয় (এন্ট্রির তারিখ)",
+  "entry.weekAutoHint": "এন্ট্রির তারিখের সপ্তাহ ব্যবহার করুন",
+  "entry.weekHint":
+    "দেরিতে এন্ট্রি করছেন? এটি যে সপ্তাহের, সেটি বেছে নিন যাতে ওই সপ্তাহে গণনা হয়।",
+  "entry.weekPickerTitle": "কোন সপ্তাহ?",
   "entry.stepCategory": "ধাপ ১/২ · ক্যাটাগরি নির্বাচন করুন",
   "entry.stepDetails": "ধাপ ২/২ · এন্ট্রির তথ্য",
   "entry.previousStep": "পূর্ববর্তী ধাপ",

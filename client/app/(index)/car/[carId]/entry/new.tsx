@@ -25,7 +25,8 @@ export default function NewEntryScreen() {
       values.amount,
       values.date,
       values.note,
-      values.splitWeeks
+      values.splitWeeks,
+      values.weekStart
     );
     router.back();
   };

@@ -29,6 +29,7 @@ import Button from "./ui/button";
 import TextInput from "./ui/text-input";
 import CategoryPicker from "./CategoryPicker";
 import DatePickerField from "./DatePickerField";
+import WeekPickerField from "./WeekPickerField";
 
 export type CarEntryFormValues = {
   category: string;
@@ -36,6 +37,7 @@ export type CarEntryFormValues = {
   date: string;
   note: string;
   splitWeeks: number;
+  weekStart: string;
 };
 
 export type CarEntryFormStep = "category" | "details";
@@ -50,6 +52,7 @@ type CarEntryFormProps = {
   initialDate?: string;
   initialNote?: string;
   initialSplitWeeks?: number;
+  initialWeekStart?: string;
   submitLabel: string;
   onSubmit: (values: CarEntryFormValues) => void;
   onDelete?: () => void;
@@ -66,6 +69,7 @@ const CarEntryForm = forwardRef<CarEntryFormHandle, CarEntryFormProps>(
       initialDate,
       initialNote,
       initialSplitWeeks,
+      initialWeekStart,
       submitLabel,
       onSubmit,
       onDelete,
@@ -90,6 +94,7 @@ const CarEntryForm = forwardRef<CarEntryFormHandle, CarEntryFormProps>(
   const [splitWeeks, setSplitWeeks] = useState(
     initialSplitWeeks === 2 ? 2 : 1
   );
+  const [weekStart, setWeekStart] = useState(initialWeekStart ?? "");
   const [step, setStep] = useState<"category" | "details">("category");
   const [categoryChosen, setCategoryChosen] = useState(
     initialCategory !== undefined
@@ -107,6 +112,7 @@ const CarEntryForm = forwardRef<CarEntryFormHandle, CarEntryFormProps>(
     setDate(initialDate ?? todayISO());
     setNote(initialNote ?? "");
     setSplitWeeks(initialSplitWeeks === 2 ? 2 : 1);
+    setWeekStart(initialWeekStart ?? "");
     initialized.current = true;
   }, [
     initialCategory,
@@ -114,6 +120,7 @@ const CarEntryForm = forwardRef<CarEntryFormHandle, CarEntryFormProps>(
     initialDate,
     initialNote,
     initialSplitWeeks,
+    initialWeekStart,
   ]);
 
   const handleSubmit = () => {
@@ -137,6 +144,7 @@ const CarEntryForm = forwardRef<CarEntryFormHandle, CarEntryFormProps>(
       date,
       note: note.trim(),
       splitWeeks,
+      weekStart,
     });
   };
 
@@ -248,6 +256,17 @@ const CarEntryForm = forwardRef<CarEntryFormHandle, CarEntryFormProps>(
             </ThemedText>
           </Pressable>
         </View>
+      </View>
+
+      <View style={styles.field}>
+        <WeekPickerField
+          label={t("entry.week")}
+          value={weekStart}
+          onChange={setWeekStart}
+        />
+        <ThemedText style={styles.twoWeekHint}>
+          {t("entry.weekHint")}
+        </ThemedText>
       </View>
 
       <View style={styles.field}>

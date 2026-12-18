@@ -20,6 +20,7 @@ import { getCarCategory } from "@/constants/CarCategories";
 import {
   formatEntryDate,
   formatTk,
+  formatWeekRange,
   toAmount,
 } from "@/lib/carMath";
 import {
@@ -56,6 +57,11 @@ export default function EntryScreen() {
     carId,
     entryId,
     "splitWeeks"
+  );
+  const [weekStart, setWeekStart] = useCarEntryCell(
+    carId,
+    entryId,
+    "weekStart"
   );
   const [createdAt] = useCarEntryCell(carId, entryId, "createdAt");
   const [, setUpdatedAt] = useCarEntryCell(carId, entryId, "updatedAt");
@@ -141,6 +147,7 @@ export default function EntryScreen() {
     setDate(values.date);
     setNote(values.note);
     setSplitWeeks(values.splitWeeks);
+    setWeekStart(values.weekStart);
     setUpdatedAt(new Date().toISOString());
     setStep("category");
     setIsEditing(false);
@@ -218,6 +225,12 @@ export default function EntryScreen() {
               label={t("entry.date")}
               value={formatEntryDate(date ?? "", language)}
             />
+            {weekStart ? (
+              <DetailRow
+                label={t("entry.week")}
+                value={formatWeekRange(weekStart, language)}
+              />
+            ) : null}
             {Number(splitWeeks) === 2 ? (
               <DetailRow
                 label={t("entry.twoWeeks")}
@@ -273,6 +286,7 @@ export default function EntryScreen() {
           initialDate={date}
           initialNote={note}
           initialSplitWeeks={splitWeeks}
+          initialWeekStart={weekStart}
           submitLabel={t("common.save")}
           onSubmit={handleSubmit}
           onDelete={handleDelete}

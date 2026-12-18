@@ -39,6 +39,7 @@ const TABLES_SCHEMA = {
     date: { type: "string" },
     note: { type: "string", default: "" },
     splitWeeks: { type: "number", default: 1 },
+    weekStart: { type: "string", default: "" },
     createdBy: { type: "string" },
     createdAt: { type: "string" },
     updatedAt: { type: "string" },
@@ -80,7 +81,8 @@ export const useAddCarEntryCallback = (carId: string) => {
       amount: number,
       date: string,
       note: string,
-      splitWeeks = 1
+      splitWeeks = 1,
+      weekStart = ""
     ) => {
       const id = randomUUID();
       const now = new Date().toISOString();
@@ -91,6 +93,7 @@ export const useAddCarEntryCallback = (carId: string) => {
         date,
         note,
         splitWeeks,
+        weekStart,
         createdBy: userId,
         createdAt: now,
         updatedAt: now,
