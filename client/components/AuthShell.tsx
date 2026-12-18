@@ -2,6 +2,7 @@ import React from "react";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -93,18 +94,22 @@ export function AuthShell({
             </View>
 
             <View style={styles.hero}>
-              <LinearGradient
-                colors={
-                  isDark
-                    ? (["#1D4ED8", "#0EA5E9"] as const)
-                    : (["#007AFF", "#38BDF8"] as const)
-                }
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.logo}
+              <View
+                style={[
+                  styles.logo,
+                  {
+                    borderColor: isDark
+                      ? "rgba(255,255,255,0.12)"
+                      : "rgba(9,9,11,0.06)",
+                  },
+                ]}
               >
-                <ThemedText style={styles.logoEmoji}>🚗</ThemedText>
-              </LinearGradient>
+                <Image
+                  source={require("../assets/images/icon.png")}
+                  style={styles.logoImage}
+                  resizeMode="cover"
+                />
+              </View>
               <ThemedText style={styles.title}>{title}</ThemedText>
               <ThemedText
                 style={[
@@ -195,11 +200,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logo: {
-    width: 68,
-    height: 68,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 76,
+    height: 76,
+    borderRadius: 20,
+    borderWidth: 1,
+    backgroundColor: "#FFFFFF",
     marginBottom: 8,
     shadowColor: "#0EA5E9",
     shadowOpacity: 0.28,
@@ -207,9 +212,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 4,
   },
-  logoEmoji: {
-    fontSize: 34,
-    lineHeight: 42,
+  logoImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 19,
   },
   title: {
     fontSize: 28,

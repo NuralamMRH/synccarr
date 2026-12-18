@@ -8,6 +8,7 @@ import {
   formatAmount,
   formatEntryDate,
   formatMonth,
+  formatTwoWeekRange,
   formatWeekRange,
   getAvailableMonths,
   getAvailableWeeks,
@@ -134,6 +135,42 @@ describe("carMath", () => {
     expect(getAvailableMonths(crossMonth)).toEqual(
       expect.arrayContaining(["2026-01", "2025-12"])
     );
+  });
+
+  it("totals a two-week filter across the current and previous week", () => {
+    const biweekly = [
+      {
+        category: "uberCash",
+        amount: 1000,
+        date: "2026-12-18",
+        splitWeeks: 2,
+      },
+    ];
+    const twoWeeks = computePeriodTotals(biweekly, {
+      period: "twoWeeks",
+      weekStart: "2026-12-14",
+    });
+    expect(twoWeeks.income).toBe(1000);
+    expect(twoWeeks.count).toBe(2);
+    expect(
+      filterEntriesByPeriod(biweekly, {
+        period: "twoWeeks",
+        weekStart: "2026-12-14",
+      })
+    ).toHaveLength(1);
+
+    const mixed = [
+      { category: "uberCash", amount: 500, date: "2026-12-18" },
+      { category: "uberCash", amount: 300, date: "2026-12-09" },
+      { category: "uberCash", amount: 200, date: "2026-12-01" },
+    ];
+    expect(
+      computePeriodTotals(mixed, {
+        period: "twoWeeks",
+        weekStart: "2026-12-14",
+      }).income
+    ).toBe(800);
+    expect(formatTwoWeekRange("2026-12-14")).toBe("07 – 20 Dec 2026");
   });
 
   it("assigns a late entry to the week it belongs to", () => {

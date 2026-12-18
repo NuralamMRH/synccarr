@@ -2,7 +2,8 @@
 name = "sync-carr-server"
 main = "index.ts"
 compatibility_date = "2024-10-11"
-route = { pattern = "sync-carr.tinybase.cloud", custom_domain = true }
+# Requires a Cloudflare-managed zone you own, e.g. a custom domain in your account:
+# route = { pattern = "sync-carr.example.com", custom_domain = true }
 
 [[durable_objects.bindings]]
 name = "SyncCarrDurableObjects"
@@ -10,4 +11,4 @@ class_name = "SyncCarrDurableObject"
 
 [[migrations]]
 tag = "v1"
-new_classes = ["SyncCarrDurableObject"]
+new_sqlite_classes = ["SyncCarrDurableObject"]

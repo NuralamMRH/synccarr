@@ -2,3 +2,5 @@
 node_modules/
 .sessions/
 client/.env
+client/android/
+client/ios/

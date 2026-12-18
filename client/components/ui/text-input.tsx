@@ -22,6 +22,7 @@ interface TextInputProps extends Omit<RNTextInputProps, "style"> {
   containerStyle?: ViewStyle;
   inputStyle?: TextStyle;
   disabled?: boolean;
+  rightAccessory?: React.ReactNode;
 }
 
 export const TextInput: React.FC<TextInputProps> = ({
@@ -32,6 +33,7 @@ export const TextInput: React.FC<TextInputProps> = ({
   containerStyle,
   inputStyle,
   disabled = false,
+  rightAccessory,
   ...props
 }) => {
   const colorScheme = useColorScheme();
@@ -91,6 +93,7 @@ export const TextInput: React.FC<TextInputProps> = ({
               height: sizeStyles[size].height,
               fontSize: sizeStyles[size].fontSize,
               padding: sizeStyles[size].padding,
+              ...(rightAccessory ? { paddingRight: 48 } : null),
               color: getTextColor(),
             },
             inputStyle,
@@ -99,6 +102,9 @@ export const TextInput: React.FC<TextInputProps> = ({
           editable={!disabled}
           {...props}
         />
+        {rightAccessory ? (
+          <View style={styles.rightAccessory}>{rightAccessory}</View>
+        ) : null}
       </View>
       {error && <ThemedText style={styles.error}>{error}</ThemedText>}
     </View>
@@ -118,6 +124,13 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
+  },
+  rightAccessory: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: 8,
+    justifyContent: "center",
   },
 });
 

@@ -1,14 +1,20 @@
 import * as React from "react";
 import * as Haptics from "expo-haptics";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  useColorScheme,
+  View,
+} from "react-native";
 import { AuthError, AuthShell } from "@/components/AuthShell";
 import { ThemedText } from "@/components/ThemedText";
 import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
 import { isClerkAPIResponseError, useSignUp } from "@clerk/clerk-expo";
 import { ClerkAPIError } from "@clerk/types";
-import { appleBlue } from "@/constants/Colors";
+import { appleBlue, zincColors } from "@/constants/Colors";
 import { getClerkErrorMessage } from "@/lib/clerkErrors";
 import { useLanguage } from "@/i18n/LanguageContext";
 
@@ -16,9 +22,11 @@ export default function SignUpScreen() {
   const { isLoaded, signUp, setActive } = useSignUp();
   const router = useRouter();
   const { t } = useLanguage();
+  const isDark = useColorScheme() === "dark";
 
   const [emailAddress, setEmailAddress] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [pendingVerification, setPendingVerification] = React.useState(false);
   const [code, setCode] = React.useState("");
   const [errors, setErrors] = React.useState<ClerkAPIError[]>([]);
@@ -28,6 +36,21 @@ export default function SignUpScreen() {
   const resetErrors = () => {
     setErrors([]);
     setHasGenericError(false);
+  };
+
+  const handleEmailChange = (value: string) => {
+    setEmailAddress(value);
+    if (errors.length > 0 || hasGenericError) resetErrors();
+  };
+
+  const handlePasswordChange = (value: string) => {
+    setPassword(value);
+    if (errors.length > 0 || hasGenericError) resetErrors();
+  };
+
+  const handleCodeChange = (value: string) => {
+    setCode(value);
+    if (errors.length > 0 || hasGenericError) resetErrors();
   };
 
   const onSignUpPress = async () => {
@@ -51,7 +74,7 @@ export default function SignUpScreen() {
       } else {
         setHasGenericError(true);
       }
-      console.error(JSON.stringify(err, null, 2));
+      console.log(JSON.stringify(err, null, 2));
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +97,7 @@ export default function SignUpScreen() {
         await setActive({ session: signUpAttempt.createdSessionId });
         router.replace("/");
       } else {
-        console.error(JSON.stringify(signUpAttempt, null, 2));
+        console.log(JSON.stringify(signUpAttempt, null, 2));
         setHasGenericError(true);
       }
     } catch (err) {
@@ -83,7 +106,7 @@ export default function SignUpScreen() {
       } else {
         setHasGenericError(true);
       }
-      console.error(JSON.stringify(err, null, 2));
+      console.log(JSON.stringify(err, null, 2));
     } finally {
       setIsLoading(false);
     }
@@ -114,7 +137,7 @@ export default function SignUpScreen() {
           autoComplete="one-time-code"
           variant="outlined"
           containerStyle={styles.input}
-          onChangeText={setCode}
+          onChangeText={handleCodeChange}
         />
 
         <AuthError messages={errorMessages} />
@@ -146,17 +169,37 @@ export default function SignUpScreen() {
         keyboardType="email-address"
         variant="outlined"
         containerStyle={styles.input}
-        onChangeText={setEmailAddress}
+        onChangeText={handleEmailChange}
       />
       <TextInput
         value={password}
         label={t("auth.password")}
         placeholder={t("auth.enterPassword")}
-        secureTextEntry
+        secureTextEntry={!showPassword}
+        autoCapitalize="none"
+        autoCorrect={false}
         autoComplete="new-password"
         variant="outlined"
         containerStyle={styles.input}
-        onChangeText={setPassword}
+        rightAccessory={
+          <Pressable
+            onPress={() => setShowPassword((visible) => !visible)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={
+              showPassword
+                ? t("auth.hidePassword")
+                : t("auth.showPassword")
+            }
+          >
+            <Ionicons
+              name={showPassword ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={isDark ? zincColors[400] : zincColors[500]}
+            />
+          </Pressable>
+        }
+        onChangeText={handlePasswordChange}
       />
 
       <AuthError messages={errorMessages} />

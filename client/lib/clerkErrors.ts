@@ -20,8 +20,8 @@ export const getClerkErrorKey = (
   if (value.includes("param_format_invalid") || value.includes("email_address")) {
     return "auth.error.emailInvalid";
   }
-  if (value.includes("password_length") || value.includes("password_pwned")) {
-    return "auth.error.passwordInvalid";
+  if (value.includes("password_pwned")) {
+    return "auth.error.passwordPwned";
   }
   if (value.includes("rate_limit") || value.includes("too_many_requests")) {
     return "auth.error.rateLimited";

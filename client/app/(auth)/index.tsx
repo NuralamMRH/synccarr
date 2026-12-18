@@ -43,7 +43,7 @@ export default function SignIn() {
         await setActive({ session: signInAttempt.createdSessionId });
         router.replace("/(index)");
       } else {
-        console.error(JSON.stringify(signInAttempt, null, 2));
+        console.log(JSON.stringify(signInAttempt, null, 2));
         setHasGenericError(true);
       }
     } catch (err) {
@@ -52,7 +52,7 @@ export default function SignIn() {
       } else {
         setHasGenericError(true);
       }
-      console.error(JSON.stringify(err, null, 2));
+      console.log(JSON.stringify(err, null, 2));
     } finally {
       setIsSigningIn(false);
     }

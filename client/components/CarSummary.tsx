@@ -16,11 +16,13 @@ import { useCarMonths, useCarTotals, useCarWeeks } from "@/stores/CarStore";
 import { useLanguage } from "@/i18n/LanguageContext";
 import {
   currentMonthFilter,
+  currentTwoWeekFilter,
   currentWeekFilter,
   DashboardFilter,
   formatAmount,
   formatMonth,
   formatTk,
+  formatTwoWeekRange,
   formatWeekRange,
   monthKey,
   todayISO,
@@ -52,6 +54,9 @@ export default function CarSummary({
 
   const cardBackground = isDark ? zincColors[900] : "white";
   const cardBorder = isDark ? zincColors[700] : zincColors[200];
+  const isWeekPeriod =
+    filter.period === "week" || filter.period === "twoWeeks";
+  const isTwoWeekPeriod = filter.period === "twoWeeks";
 
   return (
     <View style={styles.container}>
@@ -138,6 +143,12 @@ export default function CarSummary({
           onPress={() => onFilterChange(currentWeekFilter())}
         />
         <Chip
+          label={t("common.twoWeeks")}
+          active={isTwoWeekPeriod}
+          isDark={isDark}
+          onPress={() => onFilterChange(currentTwoWeekFilter())}
+        />
+        <Chip
           label={t("common.monthly")}
           active={filter.period === "month"}
           isDark={isDark}
@@ -151,7 +162,7 @@ export default function CarSummary({
         />
       </View>
 
-      {filter.period === "week" ? (
+      {isWeekPeriod ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -160,11 +171,19 @@ export default function CarSummary({
           {weeks.map((weekStart) => (
             <Chip
               key={weekStart}
-              label={formatWeekRange(weekStart, language)}
+              label={
+                isTwoWeekPeriod
+                  ? formatTwoWeekRange(weekStart, language)
+                  : formatWeekRange(weekStart, language)
+              }
               active={filter.weekStart === weekStart}
               isDark={isDark}
               onPress={() =>
-                onFilterChange({ period: "week", weekStart })
+                onFilterChange(
+                  isTwoWeekPeriod
+                    ? { period: "twoWeeks", weekStart }
+                    : { period: "week", weekStart }
+                )
               }
             />
           ))}
@@ -313,6 +332,7 @@ const styles = StyleSheet.create({
   },
   modeRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
     paddingTop: 2,
   },

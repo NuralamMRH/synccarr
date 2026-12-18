@@ -51,7 +51,7 @@ export default function ResetPassword() {
       } else {
         setHasGenericError(true);
       }
-      console.error(JSON.stringify(err, null, 2));
+      console.log(JSON.stringify(err, null, 2));
     } finally {
       setIsLoading(false);
     }
@@ -76,7 +76,7 @@ export default function ResetPassword() {
         await setActive({ session: signInAttempt.createdSessionId });
         router.replace("/");
       } else {
-        console.error(JSON.stringify(signInAttempt, null, 2));
+        console.log(JSON.stringify(signInAttempt, null, 2));
         setHasGenericError(true);
       }
     } catch (err) {
@@ -85,7 +85,7 @@ export default function ResetPassword() {
       } else {
         setHasGenericError(true);
       }
-      console.error(JSON.stringify(err, null, 2));
+      console.log(JSON.stringify(err, null, 2));
     } finally {
       setIsLoading(false);
     }

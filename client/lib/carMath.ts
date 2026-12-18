@@ -26,6 +26,7 @@ export type CarTotals = {
 
 export type DashboardFilter =
   | { period: "week"; weekStart: string }
+  | { period: "twoWeeks"; weekStart: string }
   | { period: "month"; month: string }
   | { period: "all" };
 
@@ -266,6 +267,11 @@ export const currentWeekFilter = (): DashboardFilter => ({
   weekStart: getWeekStartISO(todayISO()),
 });
 
+export const currentTwoWeekFilter = (): DashboardFilter => ({
+  period: "twoWeeks",
+  weekStart: getWeekStartISO(todayISO()),
+});
+
 export const currentMonthFilter = (): DashboardFilter => ({
   period: "month",
   month: monthKey(todayISO()),
@@ -302,10 +308,14 @@ export const filterEntriesByPeriod = <T extends EntryLike>(
       (entry) => monthKey(entryPeriodDate(entry)) === filter.month
     );
   }
-  const weekEnd = getWeekEndISO(filter.weekStart);
+  const rangeStart =
+    filter.period === "twoWeeks"
+      ? addDaysISO(filter.weekStart, -7)
+      : filter.weekStart;
+  const rangeEnd = getWeekEndISO(filter.weekStart);
   return entries.filter((entry) => {
     const value = entryPeriodDate(entry);
-    return value >= filter.weekStart && value <= weekEnd;
+    return value >= rangeStart && value <= rangeEnd;
   });
 };
 
@@ -346,10 +356,31 @@ export const formatMonth = (key: string, language: Language = "en") => {
 export const formatWeekRange = (
   weekStart: string,
   language: Language = "en"
+) =>
+  formatDateRange(
+    weekStart,
+    getWeekEndISO(weekStart),
+    language
+  );
+
+export const formatTwoWeekRange = (
+  weekStart: string,
+  language: Language = "en"
+) =>
+  formatDateRange(
+    addDaysISO(weekStart, -7),
+    getWeekEndISO(weekStart),
+    language
+  );
+
+const formatDateRange = (
+  startISO: string,
+  endISO: string,
+  language: Language = "en"
 ) => {
-  const start = parseISODate(weekStart);
-  const end = parseISODate(getWeekEndISO(weekStart));
-  if (!start || !end) return weekStart;
+  const start = parseISODate(startISO);
+  const end = parseISODate(endISO);
+  if (!start || !end) return startISO;
 
   const startMonth = (language === "bn" ? BN_MONTHS : EN_SHORT_MONTHS)[
     start.getMonth()

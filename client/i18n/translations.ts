@@ -28,6 +28,7 @@ export const en = {
   "common.breakdown":
     "Fuel {fuel} · Fees {fees} · Maintenance {maintenance} · Oil {oil}",
   "common.weekly": "Weekly",
+  "common.twoWeeks": "2 Weeks",
   "common.monthly": "Monthly",
   "common.optional": "Optional",
   "common.unknown": "Unknown",
@@ -65,6 +66,8 @@ export const en = {
   "auth.backToSignIn": "Back to sign in",
   "auth.email": "Email",
   "auth.password": "Password",
+  "auth.showPassword": "Show password",
+  "auth.hidePassword": "Hide password",
   "auth.enterEmail": "Enter email",
   "auth.enterPassword": "Enter password",
   "auth.noAccount": "Don't have an account?",
@@ -90,8 +93,8 @@ export const en = {
     "An account with this email already exists.",
   "auth.error.codeIncorrect": "The verification code is incorrect.",
   "auth.error.emailInvalid": "Enter a valid email address.",
-  "auth.error.passwordInvalid":
-    "Password must be at least 8 characters long.",
+  "auth.error.passwordPwned":
+    "This password has appeared in a data breach. Please choose a different password.",
   "auth.error.rateLimited": "Too many attempts. Please wait and try again.",
   "auth.error.generic": "Something went wrong. Please try again.",
 
@@ -261,6 +264,7 @@ export const bn: Record<TranslationKey, string> = {
   "common.breakdown":
     "জ্বালানি {fuel} · ফি {fees} · মেইনটেন্যান্স {maintenance} · অয়েল {oil}",
   "common.weekly": "সাপ্তাহিক",
+  "common.twoWeeks": "২ সপ্তাহ",
   "common.monthly": "মাসিক",
   "common.optional": "ঐচ্ছিক",
   "common.unknown": "অজানা",
@@ -298,6 +302,8 @@ export const bn: Record<TranslationKey, string> = {
   "auth.backToSignIn": "সাইন ইনে ফিরে যান",
   "auth.email": "ইমেইল",
   "auth.password": "পাসওয়ার্ড",
+  "auth.showPassword": "পাসওয়ার্ড দেখুন",
+  "auth.hidePassword": "পাসওয়ার্ড লুকান",
   "auth.enterEmail": "ইমেইল লিখুন",
   "auth.enterPassword": "পাসওয়ার্ড লিখুন",
   "auth.noAccount": "অ্যাকাউন্ট নেই?",
@@ -323,7 +329,8 @@ export const bn: Record<TranslationKey, string> = {
     "এই ইমেইল দিয়ে একটি অ্যাকাউন্ট ইতিমধ্যে আছে।",
   "auth.error.codeIncorrect": "ভেরিফিকেশন কোড ভুল হয়েছে।",
   "auth.error.emailInvalid": "সঠিক ইমেইল ঠিকানা লিখুন।",
-  "auth.error.passwordInvalid": "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।",
+  "auth.error.passwordPwned":
+    "এই পাসওয়ার্ডটি একটি ডেটা লঙ্ঘনে প্রকাশিত হয়েছে। অনুগ্রহ করে ভিন্ন পাসওয়ার্ড ব্যবহার করুন।",
   "auth.error.rateLimited":
     "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।",
   "auth.error.generic": "কিছু ভুল হয়েছে। আবার চেষ্টা করুন।",

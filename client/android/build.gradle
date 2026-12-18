@@ -23,3 +23,11 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+
+allprojects {
+  tasks.configureEach { task ->
+    if (task.project.path == ':react-native-screens') {
+      task.outputs.doNotCacheIf('SyncCarrRnscreensCacheFix') { true }
+    }
+  }
+}

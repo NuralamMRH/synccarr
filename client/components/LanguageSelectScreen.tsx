@@ -1,6 +1,6 @@
 import React from "react";
 import * as Haptics from "expo-haptics";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, Image } from "react-native";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { Language } from "@/i18n/types";
 import { useColorScheme } from "@/hooks/useColorScheme";
@@ -11,9 +11,7 @@ import { ThemedView } from "./ThemedView";
 const LANGUAGES: {
   id: Language;
   labelKey: "common.english" | "common.bangla";
-  descriptionKey:
-    | "language.englishDescription"
-    | "language.banglaDescription";
+  descriptionKey: "language.englishDescription" | "language.banglaDescription";
   badge: string;
 }[] = [
   {
@@ -47,11 +45,19 @@ export default function LanguageSelectScreen() {
       <View style={styles.hero}>
         <View
           style={[
-            styles.carBadge,
-            { backgroundColor: isDark ? zincColors[800] : zincColors[100] },
+            styles.logo,
+            {
+              borderColor: isDark
+                ? "rgba(255,255,255,0.12)"
+                : "rgba(9,9,11,0.06)",
+            },
           ]}
         >
-          <ThemedText style={styles.carEmoji}>🚗</ThemedText>
+          <Image
+            source={require("../assets/images/icon.png")}
+            style={styles.logoImage}
+            resizeMode="cover"
+          />
         </View>
         <ThemedText type="title" style={styles.appName}>
           {t("common.appName")}
@@ -59,7 +65,9 @@ export default function LanguageSelectScreen() {
         <ThemedText type="subtitle" style={styles.title}>
           {t("language.title")}
         </ThemedText>
-        <ThemedText style={styles.subtitle}>{t("language.subtitle")}</ThemedText>
+        <ThemedText style={styles.subtitle}>
+          {t("language.subtitle")}
+        </ThemedText>
       </View>
 
       <View style={styles.options}>
@@ -170,5 +178,23 @@ const styles = StyleSheet.create({
   chevron: {
     fontSize: 28,
     color: "gray",
+  },
+  logo: {
+    width: 76,
+    height: 76,
+    borderRadius: 20,
+    borderWidth: 1,
+    backgroundColor: "#FFFFFF",
+    marginBottom: 8,
+    shadowColor: "#0EA5E9",
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+  },
+  logoImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 19,
   },
 });
