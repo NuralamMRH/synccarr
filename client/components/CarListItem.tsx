@@ -10,7 +10,12 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import Reanimated from "react-native-reanimated";
-import { appleRed, borderColor, expenseRed, incomeGreen } from "@/constants/Colors";
+import {
+  appleRed,
+  expenseRed,
+  incomeGreen,
+  zincColors,
+} from "@/constants/Colors";
 import { useDelCarCallback } from "@/stores/CarsStore";
 import {
   useCarCollaboratorNicknames,
@@ -20,14 +25,19 @@ import {
 } from "@/stores/CarStore";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { formatAmount, formatTk } from "@/lib/carMath";
+import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { IconCircle } from "./IconCircle";
 import { ThemedText } from "./ThemedText";
 import { IconSymbol } from "./ui/IconSymbol";
 
 configureReanimatedLogger({ strict: false });
 
+const RIGHT_ACTION_WIDTH = 96;
+
 export default function CarListItem({ carId }: { carId: string }) {
   const { t, language } = useLanguage();
+  const isDark = useColorScheme() === "dark";
+  const [deletePromptVisible, setDeletePromptVisible] = React.useState(false);
   const [name] = useCarValue(carId, "name");
   const [emoji] = useCarValue(carId, "emoji");
   const [color] = useCarValue(carId, "color");
@@ -44,21 +54,30 @@ export default function CarListItem({ carId }: { carId: string }) {
           count: formatAmount(entryCount, language, 0),
         });
 
+  const handleConfirmDelete = () => {
+    setDeletePromptVisible(false);
+    if (process.env.EXPO_OS === "ios") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
+    deleteCallback();
+  };
+
   const RightAction = (
     prog: SharedValue<number>,
-    drag: SharedValue<number>
+    drag: SharedValue<number>,
+    swipeableMethods: { close: () => void }
   ) => {
     const styleAnimation = useAnimatedStyle(() => ({
-      transform: [{ translateX: drag.value + 200 }],
+      transform: [{ translateX: drag.value + RIGHT_ACTION_WIDTH }],
     }));
 
     return (
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("home.deleteCar")}
         onPress={() => {
-          if (process.env.EXPO_OS === "ios") {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          }
-          deleteCallback();
+          swipeableMethods.close();
+          setDeletePromptVisible(true);
         }}
       >
         <Reanimated.View style={[styleAnimation, styles.rightAction]}>
@@ -69,7 +88,7 @@ export default function CarListItem({ carId }: { carId: string }) {
   };
 
   return (
-    <Animated.View entering={FadeIn}>
+    <Animated.View entering={FadeIn} style={styles.cardWrapper}>
       <ReanimatedSwipeable
         key={carId}
         friction={2}
@@ -77,16 +96,39 @@ export default function CarListItem({ carId }: { carId: string }) {
         rightThreshold={40}
         renderRightActions={RightAction}
         overshootRight={false}
+        containerStyle={styles.swipeContainer}
       >
         <Link href={{ pathname: "/car/[carId]", params: { carId } }}>
-          <View style={styles.swipeable}>
+          <View
+            style={[
+              styles.swipeable,
+              {
+                backgroundColor: isDark ? zincColors[900] : "#FFFFFF",
+                borderColor: isDark ? zincColors[800] : zincColors[200],
+              },
+            ]}
+          >
             <View style={styles.leftContent}>
-              <IconCircle emoji={emoji || "🚗"} backgroundColor={color} />
+              <IconCircle
+                emoji={emoji || "🚗"}
+                backgroundColor={color}
+                size={52}
+                style={{ borderRadius: 16 }}
+              />
               <View style={styles.textContent}>
-                <ThemedText type="defaultSemiBold" numberOfLines={1}>
+                <ThemedText
+                  type="defaultSemiBold"
+                  numberOfLines={1}
+                  style={styles.carName}
+                >
                   {name || t("common.unknown")}
                 </ThemedText>
-                <ThemedText type="defaultSemiBold" style={styles.entryCount}>
+                <ThemedText
+                  style={[
+                    styles.entryCount,
+                    { color: isDark ? zincColors[400] : zincColors[500] },
+                  ]}
+                >
                   {countLabel}
                 </ThemedText>
                 <ThemedText
@@ -129,11 +171,22 @@ export default function CarListItem({ carId }: { carId: string }) {
                       ))}
                 </View>
               )}
-              <IconSymbol name="chevron.right" size={14} color="#A1A1AA" />
+              <IconSymbol
+                name="chevron.right"
+                size={16}
+                color={isDark ? zincColors[500] : zincColors[400]}
+              />
             </View>
           </View>
         </Link>
       </ReanimatedSwipeable>
+      <ConfirmDeleteModal
+        visible={deletePromptVisible}
+        title={t("car.detail.deleteCarTitle")}
+        message={t("car.detail.deleteCarMessage")}
+        onCancel={() => setDeletePromptVisible(false)}
+        onConfirm={handleConfirmDelete}
+      />
     </Animated.View>
   );
 }
@@ -171,9 +224,17 @@ export const NicknameCircle = ({
 };
 
 const styles = StyleSheet.create({
+  cardWrapper: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+  },
+  swipeContainer: {
+    borderRadius: 16,
+    overflow: "hidden",
+  },
   rightAction: {
-    width: 200,
-    height: 72,
+    width: RIGHT_ACTION_WIDTH,
+    height: 78,
     backgroundColor: appleRed,
     alignItems: "center",
     justifyContent: "center",
@@ -183,11 +244,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: borderColor,
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    borderWidth: 1,
+    borderRadius: 16,
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   leftContent: {
     flexDirection: "row",
@@ -199,21 +260,27 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     gap: 1,
   },
+  carName: {
+    fontSize: 16,
+    lineHeight: 22,
+  },
   entryCount: {
     fontSize: 12,
-    color: "gray",
+    lineHeight: 16,
   },
   netAmount: {
-    fontSize: 12,
+    fontSize: 14,
+    lineHeight: 19,
+    marginTop: 1,
   },
   rightContent: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 6,
   },
   nicknameContainer: {
     flexDirection: "row",
-    marginRight: 4,
+    marginRight: 2,
   },
   nicknameCircle: {
     fontSize: 12,

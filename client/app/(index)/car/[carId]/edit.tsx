@@ -1,9 +1,9 @@
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { HeaderTextButton } from "@/components/AppHeader";
 import { BodyScrollView } from "@/components/ui/BodyScrollView";
-import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
 import { useCarCreation } from "@/context/CarCreationContext";
 import { useCarValue } from "@/stores/CarStore";
@@ -23,27 +23,50 @@ export default function CarEditScreen() {
   // Car creation context
   const { selectedEmoji, selectedColor, setSelectedColor, setSelectedEmoji } =
     useCarCreation();
+  const [contextReady, setContextReady] = useState(false);
 
-  // Initialize context with current values
+  // Initialize context with current values once per mount/car.
   useEffect(() => {
+    if (contextReady) return;
     if (emoji === undefined) return;
     setSelectedEmoji(emoji || "🚗");
     setSelectedColor(color || "#9CCAFF");
-    return () => {
-      setSelectedEmoji("🚗");
-      setSelectedColor("#9CCAFF");
-    };
-  }, [carId, emoji, color]);
+    setContextReady(true);
+  }, [
+    contextReady,
+    emoji,
+    color,
+    setSelectedEmoji,
+    setSelectedColor,
+  ]);
 
-  // Update car when context changes
+  // Sync picker selections back to the car.
   useEffect(() => {
+    if (!contextReady) return;
     if (emoji !== undefined && selectedEmoji && selectedEmoji !== emoji) {
       setEmoji(selectedEmoji);
     }
     if (color !== undefined && selectedColor && selectedColor !== color) {
       setColor(selectedColor);
     }
-  }, [selectedEmoji, selectedColor]);
+  }, [
+    contextReady,
+    selectedEmoji,
+    selectedColor,
+    emoji,
+    color,
+    setEmoji,
+    setColor,
+  ]);
+
+  // Reset shared creation context when leaving the edit screen.
+  useEffect(
+    () => () => {
+      setSelectedEmoji("🚗");
+      setSelectedColor("#9CCAFF");
+    },
+    [setSelectedEmoji, setSelectedColor]
+  );
 
   const handleEmojiPress = () => {
     if (process.env.EXPO_OS === "ios") {
@@ -59,18 +82,27 @@ export default function CarEditScreen() {
     router.push("/color-picker");
   };
 
+  const headerLeft = useCallback(
+    () => (
+      <HeaderTextButton
+        label={t("common.cancel")}
+        onPress={() => router.back()}
+      />
+    ),
+    [router, t]
+  );
+
+  const screenOptions = useMemo(
+    () => ({
+      headerTitle: t("car.detail.edit"),
+      headerLeft,
+    }),
+    [t, headerLeft]
+  );
+
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerTitle: t("car.detail.edit"),
-          headerLeft: () => (
-            <Button variant="ghost" onPress={router.back}>
-              {t("common.cancel")}
-            </Button>
-          ),
-        }}
-      />
+      <Stack.Screen options={screenOptions} />
       <BodyScrollView contentContainerStyle={styles.scrollViewContent}>
         <View style={styles.inputContainer}>
           <TextInput

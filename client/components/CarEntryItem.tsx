@@ -21,6 +21,7 @@ import {
 import { getCarCategory } from "@/constants/CarCategories";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { formatEntryDate, formatTk, toAmount } from "@/lib/carMath";
+import { ConfirmDeleteModal } from "./ConfirmDeleteModal";
 import { ThemedText } from "./ThemedText";
 import { IconSymbol } from "./ui/IconSymbol";
 
@@ -35,11 +36,13 @@ export default function CarEntryItem({
   const { t, language } = useLanguage();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
+  const [deletePromptVisible, setDeletePromptVisible] = React.useState(false);
 
   const [category] = useCarEntryCell(carId, entryId, "category");
   const [amount] = useCarEntryCell(carId, entryId, "amount");
   const [date] = useCarEntryCell(carId, entryId, "date");
   const [note] = useCarEntryCell(carId, entryId, "note");
+  const [splitWeeks] = useCarEntryCell(carId, entryId, "splitWeeks");
 
   const categoryInfo = getCarCategory(category);
   const isIncome = categoryInfo.direction === "income";
@@ -47,9 +50,18 @@ export default function CarEntryItem({
 
   const deleteCallback = useDelCarEntryCallback(carId, entryId);
 
+  const handleConfirmDelete = () => {
+    setDeletePromptVisible(false);
+    if (process.env.EXPO_OS === "ios") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    }
+    deleteCallback();
+  };
+
   const RightAction = (
     prog: SharedValue<number>,
-    drag: SharedValue<number>
+    drag: SharedValue<number>,
+    swipeableMethods: { close: () => void }
   ) => {
     const styleAnimation = useAnimatedStyle(() => {
       return {
@@ -59,11 +71,11 @@ export default function CarEntryItem({
 
     return (
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("entry.delete")}
         onPress={() => {
-          if (process.env.EXPO_OS === "ios") {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          }
-          deleteCallback();
+          swipeableMethods.close();
+          setDeletePromptVisible(true);
         }}
       >
         <Reanimated.View style={[styleAnimation, styles.rightAction]}>
@@ -74,15 +86,16 @@ export default function CarEntryItem({
   };
 
   return (
-    <ReanimatedSwipeable
-      key={entryId}
-      friction={2}
-      enableTrackpadTwoFingerGesture
-      rightThreshold={40}
-      renderRightActions={RightAction}
-      overshootRight={false}
-      containerStyle={styles.container}
-    >
+    <>
+      <ReanimatedSwipeable
+        key={entryId}
+        friction={2}
+        enableTrackpadTwoFingerGesture
+        rightThreshold={40}
+        renderRightActions={RightAction}
+        overshootRight={false}
+        containerStyle={styles.container}
+      >
       <Pressable
         onPress={() => {
           router.push({
@@ -118,6 +131,9 @@ export default function CarEntryItem({
           ) : null}
           <ThemedText style={styles.meta} numberOfLines={1}>
             {formatEntryDate(date ?? "", language)}
+            {Number(splitWeeks) === 2
+              ? ` · ${t("entry.twoWeeksBadge")}`
+              : ""}
           </ThemedText>
         </View>
 
@@ -133,7 +149,15 @@ export default function CarEntryItem({
           {formatTk(numericAmount, language)}
         </ThemedText>
       </Pressable>
-    </ReanimatedSwipeable>
+      </ReanimatedSwipeable>
+      <ConfirmDeleteModal
+        visible={deletePromptVisible}
+        title={t("entry.deleteTitle")}
+        message={t("entry.deleteMessage")}
+        onCancel={() => setDeletePromptVisible(false)}
+        onConfirm={handleConfirmDelete}
+      />
+    </>
   );
 }
 

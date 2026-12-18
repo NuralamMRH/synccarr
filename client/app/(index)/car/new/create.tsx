@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, Stack, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { BodyScrollView } from "@/components/ui/BodyScrollView";
@@ -54,14 +54,17 @@ export default function CreateCarScreen() {
     } as any);
   };
 
+  const screenOptions = useMemo(
+    () => ({
+      headerLargeTitle: false,
+      headerTitle: t("car.create.title"),
+    }),
+    [t]
+  );
+
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerLargeTitle: false,
-          headerTitle: t("car.create.title"),
-        }}
-      />
+      <Stack.Screen options={screenOptions} />
       <BodyScrollView contentContainerStyle={styles.scrollViewContent}>
         <View style={styles.inputContainer}>
           <TextInput

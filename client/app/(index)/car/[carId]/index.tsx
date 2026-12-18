@@ -1,21 +1,24 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import Animated from "react-native-reanimated";
+import { HeaderActions, HeaderIconButton } from "@/components/AppHeader";
 import CarEntryItem from "@/components/CarEntryItem";
 import CarSummary from "@/components/CarSummary";
 import { ThemedText } from "@/components/ThemedText";
 import { BodyScrollView } from "@/components/ui/BodyScrollView";
 import Button from "@/components/ui/button";
-import { IconSymbol } from "@/components/ui/IconSymbol";
 import {
   useCarEntries,
-  useCarMonths,
   useCarValue,
 } from "@/stores/CarStore";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { monthKey } from "@/lib/carMath";
+import {
+  currentWeekFilter,
+  DashboardFilter,
+  filterEntriesByPeriod,
+} from "@/lib/carMath";
 
 export default function CarScreen() {
   const router = useRouter();
@@ -26,87 +29,84 @@ export default function CarScreen() {
   const [emoji] = useCarValue(carId, "emoji");
   const [description] = useCarValue(carId, "description");
 
-  const [month, setMonth] = useState<string | undefined>(undefined);
-  const months = useCarMonths(carId);
+  const [filter, setFilter] = useState<DashboardFilter>(() =>
+    currentWeekFilter()
+  );
   const entries = useCarEntries(carId);
 
-  useEffect(() => {
-    if (month && !months.includes(month)) {
-      setMonth(undefined);
-    }
-  }, [month, months]);
-
   const entryIds = useMemo(() => {
-    const filtered = month
-      ? entries.filter((entry) => monthKey(entry.date) === month)
-      : entries;
+    const filtered = filterEntriesByPeriod(entries, filter);
     return [...filtered]
       .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
       .map((entry) => entry.id);
-  }, [entries, month]);
+  }, [entries, filter]);
 
-  const newEntryHref = {
-    pathname: "/car/[carId]/entry/new",
-    params: { carId },
-  } as const;
+  const newEntryHref = useMemo(
+    () => ({
+      pathname: "/car/[carId]/entry/new",
+      params: { carId },
+    }),
+    [carId]
+  );
 
-  const goToNewEntry = () => {
+  const goToNewEntry = useCallback(() => {
     if (process.env.EXPO_OS === "ios") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
     router.push(newEntryHref as any);
-  };
+  }, [router, newEntryHref]);
+
+  const headerRight = useCallback(
+    () => (
+      <HeaderActions>
+        <HeaderIconButton
+          icon="square.and.arrow.up"
+          onPress={() => {
+            if (process.env.EXPO_OS === "ios") {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            }
+            router.push({
+              pathname: "/car/[carId]/share",
+              params: { carId },
+            } as any);
+          }}
+          accessibilityLabel={t("car.detail.share")}
+        />
+        <HeaderIconButton
+          icon="pencil.and.list.clipboard"
+          onPress={() => {
+            if (process.env.EXPO_OS === "ios") {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            }
+            router.push({
+              pathname: "/car/[carId]/edit",
+              params: { carId },
+            } as any);
+          }}
+          accessibilityLabel={t("car.detail.edit")}
+        />
+        <HeaderIconButton
+          icon="plus"
+          variant="primary"
+          onPress={goToNewEntry}
+          accessibilityLabel={t("car.detail.addEntry")}
+        />
+      </HeaderActions>
+    ),
+    [carId, router, goToNewEntry, t]
+  );
+
+  const screenOptions = useMemo(
+    () => ({
+      headerTitle: `${emoji || "🚗"} ${name || ""}`.trim(),
+      headerRight,
+    }),
+    [emoji, name, headerRight]
+  );
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerTitle: `${emoji || "🚗"} ${name || ""}`.trim(),
-          headerRight: () => (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-              }}
-            >
-              <Pressable
-                onPress={() => {
-                  if (process.env.EXPO_OS === "ios") {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  }
-                  router.push({
-                    pathname: "/car/[carId]/share",
-                    params: { carId },
-                  } as any);
-                }}
-                style={{ padding: 8 }}
-              >
-                <IconSymbol name="square.and.arrow.up" color={"#007AFF"} />
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  if (process.env.EXPO_OS === "ios") {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  }
-                  router.push({
-                    pathname: "/car/[carId]/edit",
-                    params: { carId },
-                  } as any);
-                }}
-                style={{ padding: 8 }}
-              >
-                <IconSymbol
-                  name="pencil.and.list.clipboard"
-                  color={"#007AFF"}
-                />
-              </Pressable>
-              <Pressable onPress={goToNewEntry} style={{ paddingLeft: 8 }}>
-                <IconSymbol name="plus" color={"#007AFF"} />
-              </Pressable>
-            </View>
-          ),
-        }}
-      />
+      <Stack.Screen options={screenOptions} />
       <Animated.FlatList
         data={entryIds}
         renderItem={({ item: entryId }) => (
@@ -132,8 +132,8 @@ export default function CarScreen() {
             ) : null}
             <CarSummary
               carId={carId}
-              month={month}
-              onMonthChange={setMonth}
+              filter={filter}
+              onFilterChange={setFilter}
             />
           </View>
         )}

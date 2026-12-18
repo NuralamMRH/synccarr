@@ -1,12 +1,15 @@
 import React from "react";
 import * as Haptics from "expo-haptics";
 import { Href, useRouter } from "expo-router";
-import { View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { AuthError, AuthShell } from "@/components/AuthShell";
 import { ThemedText } from "@/components/ThemedText";
-import { BodyScrollView } from "@/components/ui/BodyScrollView";
 import Button from "@/components/ui/button";
 import TextInput from "@/components/ui/text-input";
-import { useSignIn } from "@clerk/clerk-expo";
+import { isClerkAPIResponseError, useSignIn } from "@clerk/clerk-expo";
+import { ClerkAPIError } from "@clerk/types";
+import { appleBlue } from "@/constants/Colors";
+import { getClerkErrorMessage } from "@/lib/clerkErrors";
 import { useLanguage } from "@/i18n/LanguageContext";
 
 export default function SignIn() {
@@ -17,8 +20,9 @@ export default function SignIn() {
   const [emailAddress, setEmailAddress] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [isSigningIn, setIsSigningIn] = React.useState(false);
+  const [errors, setErrors] = React.useState<ClerkAPIError[]>([]);
+  const [hasGenericError, setHasGenericError] = React.useState(false);
 
-  // Handle the submission of the sign-in form
   const onSignInPress = React.useCallback(async () => {
     if (!isLoaded) return;
 
@@ -26,32 +30,33 @@ export default function SignIn() {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
     setIsSigningIn(true);
+    setErrors([]);
+    setHasGenericError(false);
 
-    // Start the sign-in process using the email and password provided
     try {
       const signInAttempt = await signIn.create({
         identifier: emailAddress,
         password,
       });
 
-      // If sign-in process is complete, set the created session as active
-      // and redirect the user
       if (signInAttempt.status === "complete") {
         await setActive({ session: signInAttempt.createdSessionId });
         router.replace("/(index)");
       } else {
-        // If the status isn't complete, check why. User might need to
-        // complete further steps.
         console.error(JSON.stringify(signInAttempt, null, 2));
+        setHasGenericError(true);
       }
     } catch (err) {
-      // See https://clerk.com/docs/custom-flows/error-handling
-      // for more info on error handling
+      if (isClerkAPIResponseError(err)) {
+        setErrors(err.errors);
+      } else {
+        setHasGenericError(true);
+      }
       console.error(JSON.stringify(err, null, 2));
     } finally {
       setIsSigningIn(false);
     }
-  }, [isLoaded, emailAddress, password]);
+  }, [isLoaded, emailAddress, password, setActive, router]);
 
   const onNavigatePress = React.useCallback(
     async (path: Href) => {
@@ -63,45 +68,104 @@ export default function SignIn() {
     [router]
   );
 
+  const errorMessages = [
+    ...errors.map((error) => getClerkErrorMessage(error, t)),
+    ...(hasGenericError ? [t("auth.error.generic")] : []),
+  ];
+
   return (
-    <BodyScrollView contentContainerStyle={{ padding: 16 }}>
+    <AuthShell
+      title={t("auth.welcomeBack")}
+      subtitle={t("auth.signInSubtitle")}
+    >
       <TextInput
         autoCapitalize="none"
+        autoComplete="username"
+        textContentType="username"
+        importantForAutofill="yes"
         value={emailAddress}
         label={t("auth.email")}
         keyboardType="email-address"
         placeholder={t("auth.enterEmail")}
-        onChangeText={(emailAddress) => setEmailAddress(emailAddress)}
+        variant="outlined"
+        containerStyle={styles.input}
+        onChangeText={setEmailAddress}
       />
       <TextInput
         value={password}
         label={t("auth.password")}
         placeholder={t("auth.enterPassword")}
-        secureTextEntry={true}
-        onChangeText={(password) => setPassword(password)}
+        secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
+        importantForAutofill="yes"
+        variant="outlined"
+        containerStyle={styles.input}
+        onChangeText={setPassword}
       />
+      <Pressable
+        onPress={() => onNavigatePress("/reset-password")}
+        style={styles.forgotButton}
+        hitSlop={8}
+      >
+        <ThemedText style={styles.linkText}>
+          {t("auth.forgotPassword")}
+        </ThemedText>
+      </Pressable>
+
+      <AuthError messages={errorMessages} />
+
       <Button
         onPress={onSignInPress}
         loading={isSigningIn}
         disabled={!emailAddress || !password || isSigningIn}
+        style={styles.submitButton}
       >
         {t("auth.signIn")}
       </Button>
-      <View style={{ marginTop: 16, alignItems: "center" }}>
-        <ThemedText>{t("auth.noAccount")}</ThemedText>
-        <Button onPress={() => onNavigatePress("/sign-up")} variant="ghost">
-          {t("auth.signUp")}
-        </Button>
+
+      <View style={styles.footer}>
+        <ThemedText style={styles.footerText}>
+          {t("auth.noAccount")}
+        </ThemedText>
+        <Pressable onPress={() => onNavigatePress("/sign-up")} hitSlop={8}>
+          <ThemedText style={styles.linkText}>{t("auth.signUp")}</ThemedText>
+        </Pressable>
       </View>
-      <View style={{ marginTop: 16, alignItems: "center" }}>
-        <ThemedText>{t("auth.forgotPassword")}</ThemedText>
-        <Button
-          onPress={() => onNavigatePress("/reset-password")}
-          variant="ghost"
-        >
-          {t("auth.resetPassword")}
-        </Button>
-      </View>
-    </BodyScrollView>
+    </AuthShell>
   );
 }
+
+const styles = StyleSheet.create({
+  input: {
+    marginBottom: 10,
+  },
+  forgotButton: {
+    alignSelf: "flex-end",
+    marginTop: 2,
+    marginBottom: 18,
+  },
+  linkText: {
+    color: appleBlue,
+    fontWeight: "700",
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  submitButton: {
+    borderRadius: 14,
+    height: 52,
+  },
+  footer: {
+    marginTop: 22,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  footerText: {
+    fontSize: 14,
+    lineHeight: 20,
+    opacity: 0.7,
+  },
+});

@@ -29,13 +29,15 @@ export default function CategoryPicker({
   return (
     <View style={styles.container}>
       <ThemedText type="defaultSemiBold">{t("entry.category")}</ThemedText>
-      <View style={styles.list}>
+      <View style={styles.grid}>
         {CAR_CATEGORIES.map((category) => {
           const active = category.id === value;
           const isIncome = category.direction === "income";
           return (
             <Pressable
               key={category.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => {
                 if (process.env.EXPO_OS === "ios") {
                   Haptics.selectionAsync();
@@ -43,13 +45,15 @@ export default function CategoryPicker({
                 onChange(category.id);
               }}
               style={[
-                styles.row,
+                styles.card,
                 {
                   backgroundColor: active
                     ? isDark
                       ? zincColors[800]
-                      : zincColors[100]
-                    : "transparent",
+                      : "#EFF6FF"
+                    : isDark
+                    ? zincColors[900]
+                    : "white",
                   borderColor: active
                     ? appleBlue
                     : isDark
@@ -58,38 +62,44 @@ export default function CategoryPicker({
                 },
               ]}
             >
-              <View
-                style={[
-                  styles.emojiBadge,
-                  {
-                    backgroundColor: isDark
-                      ? zincColors[700]
-                      : isIncome
-                      ? "#E9F9EE"
-                      : "#FDECEC",
-                  },
-                ]}
-              >
-                <ThemedText style={styles.emoji}>{category.emoji}</ThemedText>
-              </View>
-              <View style={styles.text}>
-                <ThemedText type="defaultSemiBold">
-                  {t(category.labelKey)}
-                </ThemedText>
-                <ThemedText
+              <View style={styles.cardTop}>
+                <View
                   style={[
-                    styles.direction,
-                    { color: isIncome ? incomeGreen : expenseRed },
+                    styles.emojiBadge,
+                    {
+                      backgroundColor: isDark
+                        ? zincColors[700]
+                        : isIncome
+                        ? "#E9F9EE"
+                        : "#FDECEC",
+                    },
                   ]}
                 >
-                  {t(isIncome ? "common.income" : "common.expense")}
-                </ThemedText>
+                  <ThemedText style={styles.emoji}>
+                    {category.emoji}
+                  </ThemedText>
+                </View>
+                <IconSymbol
+                  name={active ? "checkmark.circle.fill" : "circle"}
+                  size={20}
+                  color={active ? appleBlue : "#A1A1AA"}
+                />
               </View>
-              <IconSymbol
-                name={active ? "checkmark.circle.fill" : "circle"}
-                size={24}
-                color={active ? appleBlue : "#A1A1AA"}
-              />
+              <ThemedText
+                type="defaultSemiBold"
+                style={styles.label}
+                numberOfLines={2}
+              >
+                {t(category.labelKey)}
+              </ThemedText>
+              <ThemedText
+                style={[
+                  styles.direction,
+                  { color: isIncome ? incomeGreen : expenseRed },
+                ]}
+              >
+                {t(isIncome ? "common.income" : "common.expense")}
+              </ThemedText>
             </Pressable>
           );
         })}
@@ -102,30 +112,36 @@ const styles = StyleSheet.create({
   container: {
     gap: 8,
   },
-  list: {
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  card: {
+    width: "48%",
+    minHeight: 118,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 12,
     gap: 8,
   },
-  row: {
+  cardTop: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 10,
+    alignItems: "flex-start",
+    justifyContent: "space-between",
   },
   emojiBadge: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   emoji: {
-    fontSize: 20,
+    fontSize: 22,
   },
-  text: {
+  label: {
     flex: 1,
-    gap: 1,
   },
   direction: {
     fontSize: 12,

@@ -5,14 +5,28 @@ export type EntryLike = {
   category: string;
   amount: number | string;
   date: string;
+  splitWeeks?: number | string;
 };
 
 export type CarTotals = {
   income: number;
   expenses: number;
+  fuel: number;
+  fees: number;
+  maintenance: number;
+  oil: number;
+  mainEarning: number;
+  driverIncome: number;
+  ownerIncome: number;
+  ownerMainEarning: number;
   actualIncome: number;
   count: number;
 };
+
+export type DashboardFilter =
+  | { period: "week"; weekStart: string }
+  | { period: "month"; month: string }
+  | { period: "all" };
 
 const EN_MONTHS = [
   "January",
@@ -27,6 +41,21 @@ const EN_MONTHS = [
   "October",
   "November",
   "December",
+];
+
+const EN_SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 const BN_MONTHS = [
@@ -48,6 +77,8 @@ const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮"
 
 const toBanglaDigits = (value: string) =>
   value.replace(/\d/g, (digit) => BN_DIGITS[Number(digit)]);
+
+const pad = (value: number) => String(value).padStart(2, "0");
 
 export const toAmount = (value: unknown): number => {
   const amount = typeof value === "number" ? value : Number(value);
@@ -72,21 +103,67 @@ export const formatTk = (value: number, language: Language = "en") =>
 
 export const computeTotals = (entries: EntryLike[]): CarTotals => {
   let income = 0;
-  let expenses = 0;
+  let fuel = 0;
+  let fees = 0;
+  let maintenance = 0;
+  let oil = 0;
+  let otherExpenses = 0;
 
   entries.forEach((entry) => {
     const amount = toAmount(entry.amount);
-    if (getCarCategory(entry.category).direction === "income") {
-      income += amount;
-    } else {
-      expenses += amount;
+    const category = getCarCategory(entry.category);
+
+    switch (category.id) {
+      case "uberCash":
+      case "pathaoCash":
+      case "offline":
+      case "incomeWithoutMaintenance":
+        income += amount;
+        break;
+      case "driverIncome":
+        // Driver income is calculated automatically now.
+        break;
+      case "fuel":
+        fuel += amount;
+        break;
+      case "uberFee":
+      case "pathaoFee":
+        fees += amount;
+        break;
+      case "maintenance":
+        maintenance += amount;
+        break;
+      case "oil":
+        oil += amount;
+        break;
+      default:
+        if (category.direction === "income") {
+          income += amount;
+        } else {
+          otherExpenses += amount;
+        }
     }
   });
+
+  const mainEarning = income - fuel - fees;
+  const driverIncome = mainEarning / 2;
+  const ownerIncome = mainEarning / 2;
+  const ownerMainEarning =
+    ownerIncome - maintenance - oil - otherExpenses;
+  const expenses = fuel + fees + maintenance + oil + otherExpenses;
 
   return {
     income,
     expenses,
-    actualIncome: income - expenses,
+    fuel,
+    fees,
+    maintenance,
+    oil,
+    mainEarning,
+    driverIncome,
+    ownerIncome,
+    ownerMainEarning,
+    actualIncome: ownerMainEarning,
     count: entries.length,
   };
 };
@@ -102,7 +179,7 @@ export const filterEntriesByMonth = <T extends EntryLike>(
 
 export const getAvailableMonths = (entries: EntryLike[]) => {
   const months = new Set<string>();
-  entries.forEach((entry) => {
+  expandEntriesByWeeks(entries).forEach((entry) => {
     const key = monthKey(entry.date);
     if (key) months.add(key);
   });
@@ -120,10 +197,21 @@ export const isValidDate = (value: string) => {
   );
 };
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
 export const toISODate = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+export const parseISODate = (value: string): Date | null => {
+  if (!isValidDate(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
+
+export const addDaysISO = (value: string, days: number) => {
+  const date = parseISODate(value);
+  if (!date) return value;
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
+};
 
 export const todayISO = () => toISODate(new Date());
 
@@ -131,6 +219,90 @@ export const yesterdayISO = () => {
   const date = new Date();
   date.setDate(date.getDate() - 1);
   return toISODate(date);
+};
+
+// Weeks run Monday (start) to Sunday (end).
+export const getWeekStartISO = (value: string = todayISO()) => {
+  const date = parseISODate(value);
+  if (!date) return value;
+  const offset = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() - offset);
+  return toISODate(date);
+};
+
+export const getWeekEndISO = (weekStart: string) =>
+  addDaysISO(weekStart, 6);
+
+export const weekKey = (date: string) => {
+  const value = typeof date === "string" ? date.slice(0, 10) : "";
+  return isValidDate(value) ? getWeekStartISO(value) : "";
+};
+
+export const getAvailableWeeks = (entries: EntryLike[]) => {
+  const weeks = new Set<string>();
+  expandEntriesByWeeks(entries).forEach((entry) => {
+    const key = weekKey(entry.date);
+    if (key) weeks.add(key);
+  });
+  const currentWeek = getWeekStartISO(todayISO());
+  if (currentWeek) weeks.add(currentWeek);
+  return Array.from(weeks).sort().reverse();
+};
+
+export const currentWeekFilter = (): DashboardFilter => ({
+  period: "week",
+  weekStart: getWeekStartISO(todayISO()),
+});
+
+export const currentMonthFilter = (): DashboardFilter => ({
+  period: "month",
+  month: monthKey(todayISO()),
+});
+
+// A 2-week entry is split equally between its own week and the previous week.
+export const expandEntriesByWeeks = (entries: EntryLike[]): EntryLike[] => {
+  const expanded: EntryLike[] = [];
+  entries.forEach((entry) => {
+    const parsedWeeks = Math.round(toAmount(entry.splitWeeks ?? 1));
+    const weeks = Math.max(1, Math.min(12, parsedWeeks || 1));
+    const amount = toAmount(entry.amount);
+    for (let index = 0; index < weeks; index += 1) {
+      expanded.push({
+        ...entry,
+        amount: amount / weeks,
+        date:
+          index === 0
+            ? entry.date
+            : addDaysISO(entry.date, -7 * index),
+      });
+    }
+  });
+  return expanded;
+};
+
+export const filterEntriesByPeriod = <T extends EntryLike>(
+  entries: T[],
+  filter: DashboardFilter
+): T[] => {
+  if (filter.period === "all") return entries;
+  if (filter.period === "month") {
+    return entries.filter((entry) => monthKey(entry.date) === filter.month);
+  }
+  const weekEnd = getWeekEndISO(filter.weekStart);
+  return entries.filter(
+    (entry) => entry.date >= filter.weekStart && entry.date <= weekEnd
+  );
+};
+
+export const computePeriodTotals = (
+  entries: EntryLike[],
+  filter?: DashboardFilter
+): CarTotals => {
+  const expanded = expandEntriesByWeeks(entries);
+  const filtered = filter
+    ? filterEntriesByPeriod(expanded, filter)
+    : expanded;
+  return computeTotals(filtered);
 };
 
 export const formatEntryDate = (
@@ -155,3 +327,49 @@ export const formatMonth = (key: string, language: Language = "en") => {
     ? `${monthName} ${toBanglaDigits(String(year))}`
     : `${monthName} ${year}`;
 };
+
+export const formatWeekRange = (
+  weekStart: string,
+  language: Language = "en"
+) => {
+  const start = parseISODate(weekStart);
+  const end = parseISODate(getWeekEndISO(weekStart));
+  if (!start || !end) return weekStart;
+
+  const startMonth = (language === "bn" ? BN_MONTHS : EN_SHORT_MONTHS)[
+    start.getMonth()
+  ];
+  const endMonth = (language === "bn" ? BN_MONTHS : EN_SHORT_MONTHS)[
+    end.getMonth()
+  ];
+  const startDay = pad(start.getDate());
+  const endDay = pad(end.getDate());
+  const startYear = String(start.getFullYear());
+  const endYear = String(end.getFullYear());
+
+  let result: string;
+  if (startYear === endYear && start.getMonth() === end.getMonth()) {
+    result = `${startDay} – ${endDay} ${startMonth} ${startYear}`;
+  } else if (startYear === endYear) {
+    result = `${startDay} ${startMonth} – ${endDay} ${endMonth} ${startYear}`;
+  } else {
+    result = `${startDay} ${startMonth} ${startYear} – ${endDay} ${endMonth} ${endYear}`;
+  }
+
+  return language === "bn" ? toBanglaDigits(result) : result;
+};
+
+export const formatWeekday = (
+  dayIndex: number,
+  language: Language = "en"
+) => {
+  const en = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const bn = ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র", "শনি"];
+  return (language === "bn" ? bn : en)[dayIndex] ?? "";
+};
+
+export const daysInMonth = (year: number, monthIndex: number) =>
+  new Date(year, monthIndex + 1, 0).getDate();
+
+export const firstWeekdayOfMonth = (year: number, monthIndex: number) =>
+  new Date(year, monthIndex, 1).getDay();

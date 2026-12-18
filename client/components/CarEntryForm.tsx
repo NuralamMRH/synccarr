@@ -1,11 +1,22 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { Pressable, StyleSheet, View, useColorScheme } from "react-native";
 import {
   appleBlue,
   appleRed,
+  expenseRed,
+  incomeGreen,
   zincColors,
 } from "@/constants/Colors";
-import { DEFAULT_CAR_CATEGORY } from "@/constants/CarCategories";
+import {
+  DEFAULT_CAR_CATEGORY,
+  getCarCategory,
+} from "@/constants/CarCategories";
 import { useLanguage } from "@/i18n/LanguageContext";
 import {
   formatEntryDate,
@@ -17,35 +28,53 @@ import { ThemedText } from "./ThemedText";
 import Button from "./ui/button";
 import TextInput from "./ui/text-input";
 import CategoryPicker from "./CategoryPicker";
+import DatePickerField from "./DatePickerField";
 
 export type CarEntryFormValues = {
   category: string;
   amount: number;
   date: string;
   note: string;
+  splitWeeks: number;
 };
 
-export default function CarEntryForm({
-  initialCategory,
-  initialAmount,
-  initialDate,
-  initialNote,
-  submitLabel,
-  onSubmit,
-  onDelete,
-  createdBy,
-  createdAt,
-}: {
+export type CarEntryFormStep = "category" | "details";
+
+export type CarEntryFormHandle = {
+  submit: () => void;
+};
+
+type CarEntryFormProps = {
   initialCategory?: string;
   initialAmount?: number | string;
   initialDate?: string;
   initialNote?: string;
+  initialSplitWeeks?: number;
   submitLabel: string;
   onSubmit: (values: CarEntryFormValues) => void;
   onDelete?: () => void;
+  onStepChange?: (step: CarEntryFormStep) => void;
   createdBy?: string;
   createdAt?: string;
-}) {
+};
+
+const CarEntryForm = forwardRef<CarEntryFormHandle, CarEntryFormProps>(
+  function CarEntryForm(
+    {
+      initialCategory,
+      initialAmount,
+      initialDate,
+      initialNote,
+      initialSplitWeeks,
+      submitLabel,
+      onSubmit,
+      onDelete,
+      onStepChange,
+      createdBy,
+      createdAt,
+    },
+    ref
+  ) {
   const { t, language } = useLanguage();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
@@ -58,8 +87,17 @@ export default function CarEntryForm({
   );
   const [date, setDate] = useState(initialDate ?? todayISO());
   const [note, setNote] = useState(initialNote ?? "");
+  const [splitWeeks, setSplitWeeks] = useState(
+    initialSplitWeeks === 2 ? 2 : 1
+  );
+  const [step, setStep] = useState<"category" | "details">("category");
+  const [categoryChosen, setCategoryChosen] = useState(
+    initialCategory !== undefined
+  );
   const [error, setError] = useState<string | null>(null);
   const initialized = useRef(false);
+  const selectedCategory = getCarCategory(category);
+  const isIncome = selectedCategory.direction === "income";
 
   useEffect(() => {
     if (initialized.current) return;
@@ -68,8 +106,15 @@ export default function CarEntryForm({
     setAmount(initialAmount !== undefined ? String(initialAmount) : "");
     setDate(initialDate ?? todayISO());
     setNote(initialNote ?? "");
+    setSplitWeeks(initialSplitWeeks === 2 ? 2 : 1);
     initialized.current = true;
-  }, [initialCategory, initialAmount, initialDate, initialNote]);
+  }, [
+    initialCategory,
+    initialAmount,
+    initialDate,
+    initialNote,
+    initialSplitWeeks,
+  ]);
 
   const handleSubmit = () => {
     const parsedAmount = Number(amount.replace(/,/g, "").trim());
@@ -91,16 +136,86 @@ export default function CarEntryForm({
       amount: parsedAmount,
       date,
       note: note.trim(),
+      splitWeeks,
     });
   };
+
+  useImperativeHandle(ref, () => ({
+    submit: handleSubmit,
+  }));
+
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [onStepChange, step]);
 
   const quickDateStyle = {
     backgroundColor: isDark ? zincColors[800] : zincColors[100],
   };
 
+  if (step === "category") {
+    return (
+      <View style={styles.container}>
+        <ThemedText style={styles.stepLabel}>
+          {t("entry.stepCategory")}
+        </ThemedText>
+        <CategoryPicker
+          value={categoryChosen ? category : ""}
+          onChange={(nextCategory) => {
+            setCategory(nextCategory);
+            setCategoryChosen(true);
+            setError(null);
+            setStep("details");
+          }}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <CategoryPicker value={category} onChange={setCategory} />
+      <ThemedText style={styles.stepLabel}>
+        {t("entry.stepDetails")}
+      </ThemedText>
+
+      <View
+        style={[
+          styles.selectedCard,
+          {
+            backgroundColor: isDark ? zincColors[900] : "white",
+            borderColor: isDark ? zincColors[800] : zincColors[200],
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.selectedEmojiBadge,
+            {
+              backgroundColor: isDark
+                ? zincColors[700]
+                : isIncome
+                ? "#E9F9EE"
+                : "#FDECEC",
+            },
+          ]}
+        >
+          <ThemedText style={styles.selectedEmoji}>
+            {selectedCategory.emoji}
+          </ThemedText>
+        </View>
+        <View style={styles.selectedText}>
+          <ThemedText type="defaultSemiBold">
+            {t(selectedCategory.labelKey)}
+          </ThemedText>
+          <ThemedText
+            style={[
+              styles.selectedDirection,
+              { color: isIncome ? incomeGreen : expenseRed },
+            ]}
+          >
+            {t(isIncome ? "common.income" : "common.expense")}
+          </ThemedText>
+        </View>
+      </View>
 
       <TextInput
         label={t("entry.amount")}
@@ -112,13 +227,10 @@ export default function CarEntryForm({
       />
 
       <View style={styles.field}>
-        <ThemedText type="defaultSemiBold">{t("entry.date")}</ThemedText>
-        <TextInput
-          placeholder={t("entry.datePlaceholder")}
+        <DatePickerField
+          label={t("entry.date")}
           value={date}
-          onChangeText={setDate}
-          autoCapitalize="none"
-          containerStyle={{ marginBottom: 0 }}
+          onChange={setDate}
         />
         <View style={styles.quickRow}>
           <Pressable
@@ -136,6 +248,41 @@ export default function CarEntryForm({
             </ThemedText>
           </Pressable>
         </View>
+      </View>
+
+      <View style={styles.field}>
+        <Pressable
+          onPress={() => setSplitWeeks((current) => (current === 2 ? 1 : 2))}
+          style={[
+            styles.twoWeekRow,
+            {
+              backgroundColor: isDark ? zincColors[900] : zincColors[50],
+              borderColor: isDark ? zincColors[800] : zincColors[200],
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.checkbox,
+              {
+                borderColor: splitWeeks === 2 ? appleBlue : zincColors[400],
+                backgroundColor: splitWeeks === 2 ? appleBlue : "transparent",
+              },
+            ]}
+          >
+            {splitWeeks === 2 ? (
+              <ThemedText style={styles.checkmark}>✓</ThemedText>
+            ) : null}
+          </View>
+          <View style={styles.twoWeekText}>
+            <ThemedText type="defaultSemiBold">
+              {t("entry.twoWeeks")}
+            </ThemedText>
+            <ThemedText style={styles.twoWeekHint}>
+              {t("entry.twoWeeksHint")}
+            </ThemedText>
+          </View>
+        </Pressable>
       </View>
 
       <TextInput
@@ -174,6 +321,10 @@ export default function CarEntryForm({
         </View>
       ) : null}
 
+      <Button variant="outline" onPress={() => setStep("category")}>
+        {t("entry.previousStep")}
+      </Button>
+
       <Button onPress={handleSubmit}>{submitLabel}</Button>
 
       {onDelete ? (
@@ -187,11 +338,45 @@ export default function CarEntryForm({
       ) : null}
     </View>
   );
-}
+  }
+);
+
+export default CarEntryForm;
 
 const styles = StyleSheet.create({
   container: {
     gap: 16,
+  },
+  stepLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "gray",
+  },
+  selectedCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 12,
+  },
+  selectedEmojiBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  selectedEmoji: {
+    fontSize: 22,
+  },
+  selectedText: {
+    flex: 1,
+    gap: 2,
+  },
+  selectedDirection: {
+    fontSize: 12,
+    fontWeight: "600",
   },
   field: {
     gap: 6,
@@ -209,6 +394,37 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: appleBlue,
     fontWeight: "600",
+  },
+  twoWeekRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 12,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkmark: {
+    color: "white",
+    fontSize: 14,
+    fontWeight: "700",
+    lineHeight: 16,
+  },
+  twoWeekText: {
+    flex: 1,
+    gap: 2,
+  },
+  twoWeekHint: {
+    fontSize: 12,
+    color: "gray",
+    lineHeight: 16,
   },
   error: {
     color: appleRed,

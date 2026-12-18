@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Pressable,
   ScrollView,
@@ -12,25 +12,43 @@ import {
   incomeGreen,
   zincColors,
 } from "@/constants/Colors";
-import { useCarMonths, useCarTotals } from "@/stores/CarStore";
+import { useCarMonths, useCarTotals, useCarWeeks } from "@/stores/CarStore";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { formatAmount, formatMonth, formatTk } from "@/lib/carMath";
+import {
+  currentMonthFilter,
+  currentWeekFilter,
+  DashboardFilter,
+  formatAmount,
+  formatMonth,
+  formatTk,
+  formatWeekRange,
+  monthKey,
+  todayISO,
+} from "@/lib/carMath";
 import { ThemedText } from "./ThemedText";
 
 export default function CarSummary({
   carId,
-  month,
-  onMonthChange,
+  filter,
+  onFilterChange,
 }: {
   carId: string;
-  month?: string;
-  onMonthChange: (month?: string) => void;
+  filter: DashboardFilter;
+  onFilterChange: (filter: DashboardFilter) => void;
 }) {
   const { t, language } = useLanguage();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
+  const weeks = useCarWeeks(carId);
   const months = useCarMonths(carId);
-  const totals = useCarTotals(carId, month);
+  const totals = useCarTotals(carId, filter);
+
+  const monthOptions = useMemo(() => {
+    const currentMonth = monthKey(todayISO());
+    const set = new Set<string>(months);
+    if (currentMonth) set.add(currentMonth);
+    return Array.from(set).sort().reverse();
+  }, [months]);
 
   const cardBackground = isDark ? zincColors[900] : "white";
   const cardBorder = isDark ? zincColors[700] : zincColors[200];
@@ -38,43 +56,37 @@ export default function CarSummary({
   return (
     <View style={styles.container}>
       <View style={styles.cardsRow}>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: cardBackground, borderColor: cardBorder },
-          ]}
-        >
-          <ThemedText style={styles.cardLabel}>
-            {t("common.totalIncome")}
-          </ThemedText>
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.cardValue, { color: incomeGreen }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {formatTk(totals.income, language)}
-          </ThemedText>
-        </View>
+        <SummaryCard
+          label={t("common.totalIncome")}
+          value={formatTk(totals.income, language)}
+          color={incomeGreen}
+          background={cardBackground}
+          border={cardBorder}
+        />
+        <SummaryCard
+          label={t("common.mainEarning")}
+          value={formatTk(totals.mainEarning, language)}
+          color={totals.mainEarning >= 0 ? incomeGreen : expenseRed}
+          background={cardBackground}
+          border={cardBorder}
+        />
+      </View>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: cardBackground, borderColor: cardBorder },
-          ]}
-        >
-          <ThemedText style={styles.cardLabel}>
-            {t("common.totalExpenses")}
-          </ThemedText>
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.cardValue, { color: expenseRed }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {formatTk(totals.expenses, language)}
-          </ThemedText>
-        </View>
+      <View style={styles.cardsRow}>
+        <SummaryCard
+          label={t("common.driverIncome")}
+          value={formatTk(totals.driverIncome, language)}
+          color={incomeGreen}
+          background={cardBackground}
+          border={cardBorder}
+        />
+        <SummaryCard
+          label={t("common.ownerIncome")}
+          value={formatTk(totals.ownerIncome, language)}
+          color={incomeGreen}
+          background={cardBackground}
+          border={cardBorder}
+        />
       </View>
 
       <View
@@ -85,7 +97,7 @@ export default function CarSummary({
       >
         <View>
           <ThemedText style={styles.cardLabel}>
-            {t("common.actualIncome")}
+            {t("common.ownerMainEarning")}
           </ThemedText>
           <ThemedText style={styles.actualHint}>
             {t("common.entriesCount", {
@@ -98,37 +110,117 @@ export default function CarSummary({
           style={[
             styles.actualValue,
             {
-              color: totals.actualIncome >= 0 ? incomeGreen : expenseRed,
+              color:
+                totals.ownerMainEarning >= 0 ? incomeGreen : expenseRed,
             },
           ]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
-          {formatTk(totals.actualIncome, language)}
+          {formatTk(totals.ownerMainEarning, language)}
         </ThemedText>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
+      <ThemedText style={styles.breakdown}>
+        {t("common.breakdown", {
+          fuel: formatTk(totals.fuel, language),
+          fees: formatTk(totals.fees, language),
+          maintenance: formatTk(totals.maintenance, language),
+          oil: formatTk(totals.oil, language),
+        })}
+      </ThemedText>
+
+      <View style={styles.modeRow}>
+        <Chip
+          label={t("common.weekly")}
+          active={filter.period === "week"}
+          isDark={isDark}
+          onPress={() => onFilterChange(currentWeekFilter())}
+        />
+        <Chip
+          label={t("common.monthly")}
+          active={filter.period === "month"}
+          isDark={isDark}
+          onPress={() => onFilterChange(currentMonthFilter())}
+        />
         <Chip
           label={t("common.allTime")}
-          active={!month}
+          active={filter.period === "all"}
           isDark={isDark}
-          onPress={() => onMonthChange(undefined)}
+          onPress={() => onFilterChange({ period: "all" })}
         />
-        {months.map((item) => (
-          <Chip
-            key={item}
-            label={formatMonth(item, language)}
-            active={month === item}
-            isDark={isDark}
-            onPress={() => onMonthChange(item)}
-          />
-        ))}
-      </ScrollView>
+      </View>
+
+      {filter.period === "week" ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+        >
+          {weeks.map((weekStart) => (
+            <Chip
+              key={weekStart}
+              label={formatWeekRange(weekStart, language)}
+              active={filter.weekStart === weekStart}
+              isDark={isDark}
+              onPress={() =>
+                onFilterChange({ period: "week", weekStart })
+              }
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {filter.period === "month" ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+        >
+          {monthOptions.map((item) => (
+            <Chip
+              key={item}
+              label={formatMonth(item, language)}
+              active={filter.month === item}
+              isDark={isDark}
+              onPress={() => onFilterChange({ period: "month", month: item })}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+}
+
+function SummaryCard({
+  label,
+  value,
+  color,
+  background,
+  border,
+}: {
+  label: string;
+  value: string;
+  color: string;
+  background: string;
+  border: string;
+}) {
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: background, borderColor: border },
+      ]}
+    >
+      <ThemedText style={styles.cardLabel}>{label}</ThemedText>
+      <ThemedText
+        type="defaultSemiBold"
+        style={[styles.cardValue, { color }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {value}
+      </ThemedText>
     </View>
   );
 }
@@ -213,6 +305,16 @@ const styles = StyleSheet.create({
     fontSize: 24,
     flexShrink: 1,
     textAlign: "right",
+  },
+  breakdown: {
+    fontSize: 11,
+    color: "gray",
+    lineHeight: 16,
+  },
+  modeRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingTop: 2,
   },
   chips: {
     gap: 8,

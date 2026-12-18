@@ -16,6 +16,7 @@ const MAPPING = {
   // See SF Symbols in the SF Symbols app on Mac.
   "house.fill": "home",
   "paperplane.fill": "send",
+  "chevron.left": "chevron-left",
   "chevron.left.forwardslash.chevron.right": "code",
   "chevron.right": "chevron-right",
   "trash.fill": "delete",
@@ -30,6 +31,12 @@ const MAPPING = {
   "square.and.arrow.up": "share",
   "qrcode.viewfinder": "qr-code",
   gear: "settings",
+  xmark: "close",
+  trash: "delete",
+  globe: "language",
+  "info.circle": "info",
+  "arrow.down.circle": "download",
+  "rectangle.portrait.and.arrow.right": "logout",
 } as Record<
   string,
   React.ComponentProps<typeof MaterialIcons>["name"]

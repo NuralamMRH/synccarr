@@ -12,10 +12,11 @@ import { useUserIdAndNickname } from "@/hooks/useNickname";
 import { useCreateClientPersisterAndStart } from "@/stores/persistence/useCreateClientPersisterAndStart";
 import { useCreateServerSynchronizerAndStart } from "./synchronization/useCreateServerSynchronizerAndStart";
 import {
-  computeTotals,
+  computePeriodTotals,
+  DashboardFilter,
   EntryLike,
-  filterEntriesByMonth,
   getAvailableMonths,
+  getAvailableWeeks,
 } from "@/lib/carMath";
 
 const STORE_ID_PREFIX = "carStore-";
@@ -37,6 +38,7 @@ const TABLES_SCHEMA = {
     amount: { type: "number" },
     date: { type: "string" },
     note: { type: "string", default: "" },
+    splitWeeks: { type: "number", default: 1 },
     createdBy: { type: "string" },
     createdAt: { type: "string" },
     updatedAt: { type: "string" },
@@ -73,7 +75,13 @@ export const useAddCarEntryCallback = (carId: string) => {
   const store = useStore(useStoreId(carId));
   const [userId] = useUserIdAndNickname();
   return useCallback(
-    (category: string, amount: number, date: string, note: string) => {
+    (
+      category: string,
+      amount: number,
+      date: string,
+      note: string,
+      splitWeeks = 1
+    ) => {
       const id = randomUUID();
       const now = new Date().toISOString();
       store.setRow("entries", id, {
@@ -82,6 +90,7 @@ export const useAddCarEntryCallback = (carId: string) => {
         amount,
         date,
         note,
+        splitWeeks,
         createdBy: userId,
         createdAt: now,
         updatedAt: now,
@@ -183,12 +192,12 @@ export const useCarEntries = (carId: string) => {
   );
 };
 
-// Returns totals for the car, optionally filtered by month.
-export const useCarTotals = (carId: string, month?: string) => {
+// Returns totals for the car, optionally filtered by week/month.
+export const useCarTotals = (carId: string, filter?: DashboardFilter) => {
   const entries = useCarEntries(carId);
   return useMemo(
-    () => computeTotals(filterEntriesByMonth(entries, month)),
-    [entries, month]
+    () => computePeriodTotals(entries, filter),
+    [entries, filter]
   );
 };
 
@@ -196,6 +205,12 @@ export const useCarTotals = (carId: string, month?: string) => {
 export const useCarMonths = (carId: string) => {
   const entries = useCarEntries(carId);
   return useMemo(() => getAvailableMonths(entries), [entries]);
+};
+
+// Returns the Monday week starts that have entries, newest first.
+export const useCarWeeks = (carId: string) => {
+  const entries = useCarEntries(carId);
+  return useMemo(() => getAvailableWeeks(entries), [entries]);
 };
 
 // Create, persist, and sync a store containing the car and its entries.

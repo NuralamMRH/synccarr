@@ -4,7 +4,8 @@ import { Redirect, router, Stack } from "expo-router";
 import { Alert } from "react-native";
 import { Provider as TinyBaseProvider } from "tinybase/ui-react";
 import { Inspector } from "tinybase/ui-react-inspector";
-import { Button } from "@/components/ui/button";
+import { HeaderTextButton } from "@/components/AppHeader";
+import { appleBlue } from "@/constants/Colors";
 import { CarCreationProvider } from "@/context/CarCreationContext";
 import CarsStore from "@/stores/CarsStore";
 import { SignedIn, useUser } from "@clerk/clerk-expo";
@@ -28,6 +29,95 @@ export default function AppIndexLayout() {
     }
   }, [networkState.isConnected, networkState.isInternetReachable, t]);
 
+  const stackScreenOptions = React.useMemo(
+    () => ({
+      headerShadowVisible: false,
+      headerTintColor: appleBlue,
+      headerTitleStyle: { fontWeight: "700" as const },
+      ...(process.env.EXPO_OS !== "ios"
+        ? {}
+        : {
+            headerLargeTitle: true,
+            headerTransparent: true,
+            headerBlurEffect: "systemChromeMaterial" as const,
+            headerLargeTitleShadowVisible: false,
+            headerLargeStyle: {
+              // Make the large title transparent to match the background.
+              backgroundColor: "transparent",
+            },
+          }),
+    }),
+    []
+  );
+
+  const scanHeaderLeft = React.useCallback(
+    () => (
+      <HeaderTextButton
+        label={t("common.cancel")}
+        onPress={() => router.back()}
+      />
+    ),
+    [router, t]
+  );
+
+  const screenOptions = React.useMemo(
+    () => ({
+      carNew: {
+        presentation: "formSheet" as const,
+        sheetGrabberVisible: true,
+        headerShown: false,
+      },
+      carEdit: {
+        presentation: "formSheet" as const,
+        sheetAllowedDetents: [0.5, 0.75, 1],
+        sheetGrabberVisible: true,
+        headerLargeTitle: false,
+        headerTitle: t("car.detail.edit"),
+      },
+      entryNew: {
+        headerLargeTitle: false,
+        headerTitle: t("entry.new.title"),
+      },
+      scan: {
+        presentation: "fullScreenModal" as const,
+        headerLargeTitle: false,
+        headerTitle: t("car.new.scan"),
+        headerLeft: scanHeaderLeft,
+      },
+      entryEdit: {
+        headerLargeTitle: false,
+        headerTitle: t("entry.edit.title"),
+      },
+      share: {
+        presentation: "formSheet" as const,
+        sheetGrabberVisible: true,
+        headerLargeTitle: false,
+        headerTitle: t("share.title"),
+      },
+      profile: {
+        presentation: "formSheet" as const,
+        sheetAllowedDetents: [0.75, 1],
+        sheetGrabberVisible: true,
+        headerShown: false,
+      },
+      emojiPicker: {
+        presentation: "formSheet" as const,
+        headerLargeTitle: false,
+        headerTitle: t("emojiPicker.title"),
+        sheetAllowedDetents: [0.5, 0.75, 1],
+        sheetGrabberVisible: true,
+      },
+      colorPicker: {
+        presentation: "formSheet" as const,
+        headerLargeTitle: false,
+        headerTitle: t("colorPicker.title"),
+        sheetAllowedDetents: [0.5, 0.75, 1],
+        sheetGrabberVisible: true,
+      },
+    }),
+    [t, scanHeaderLeft]
+  );
+
   if (!user) {
     return <Redirect href="/(auth)" />;
   }
@@ -37,112 +127,36 @@ export default function AppIndexLayout() {
       <TinyBaseProvider>
         <CarsStore />
         <CarCreationProvider>
-          <Stack
-            id="index-stack"
-            screenOptions={{
-              ...(process.env.EXPO_OS !== "ios"
-                ? {}
-                : {
-                    headerLargeTitle: true,
-                    headerTransparent: true,
-                    headerBlurEffect: "systemChromeMaterial",
-                    headerLargeTitleShadowVisible: false,
-                    headerShadowVisible: true,
-                    headerLargeStyle: {
-                      // Make the large title transparent to match the background.
-                      backgroundColor: "transparent",
-                    },
-                  }),
-            }}
-          >
-            <Stack.Screen
-              name="car/new/index"
-              options={{
-                presentation: "formSheet",
-                sheetGrabberVisible: true,
-                headerShown: false,
-              }}
-            />
+          <Stack id="index-stack" screenOptions={stackScreenOptions}>
+            <Stack.Screen name="car/new/index" options={screenOptions.carNew} />
             <Stack.Screen
               name="car/[carId]/edit"
-              options={{
-                presentation: "formSheet",
-                sheetAllowedDetents: [0.5, 0.75, 1],
-                sheetGrabberVisible: true,
-                headerLargeTitle: false,
-                headerTitle: t("car.detail.edit"),
-              }}
+              options={screenOptions.carEdit}
             />
             <Stack.Screen
               name="car/[carId]/entry/new"
-              options={{
-                presentation: "formSheet",
-                sheetAllowedDetents: [0.8, 1],
-                sheetGrabberVisible: true,
-                headerLargeTitle: false,
-                headerTitle: t("entry.new.title"),
-              }}
+              options={screenOptions.entryNew}
             />
             <Stack.Screen
               name="car/new/scan"
-              options={{
-                presentation: "fullScreenModal",
-                headerLargeTitle: false,
-                headerTitle: t("car.new.scan"),
-                headerLeft: () => (
-                  <Button variant="ghost" onPress={() => router.back()}>
-                    {t("common.cancel")}
-                  </Button>
-                ),
-              }}
+              options={screenOptions.scan}
             />
             <Stack.Screen
               name="car/[carId]/entry/[entryId]"
-              options={{
-                presentation: "formSheet",
-                sheetAllowedDetents: [0.75, 1],
-                sheetGrabberVisible: true,
-                headerLargeTitle: false,
-                headerTitle: t("entry.edit.title"),
-              }}
+              options={screenOptions.entryEdit}
             />
             <Stack.Screen
               name="car/[carId]/share"
-              options={{
-                presentation: "formSheet",
-                sheetGrabberVisible: true,
-                headerLargeTitle: false,
-                headerTitle: t("share.title"),
-              }}
+              options={screenOptions.share}
             />
-            <Stack.Screen
-              name="profile"
-              options={{
-                presentation: "formSheet",
-                sheetAllowedDetents: [0.75, 1],
-                sheetGrabberVisible: true,
-                headerShown: false,
-              }}
-            />
+            <Stack.Screen name="profile" options={screenOptions.profile} />
             <Stack.Screen
               name="emoji-picker"
-              options={{
-                presentation: "formSheet",
-                headerLargeTitle: false,
-                headerTitle: t("emojiPicker.title"),
-                sheetAllowedDetents: [0.5, 0.75, 1],
-                sheetGrabberVisible: true,
-              }}
+              options={screenOptions.emojiPicker}
             />
             <Stack.Screen
               name="color-picker"
-              options={{
-                presentation: "formSheet",
-                headerLargeTitle: false,
-                headerTitle: t("colorPicker.title"),
-                sheetAllowedDetents: [0.5, 0.75, 1],
-                sheetGrabberVisible: true,
-              }}
+              options={screenOptions.colorPicker}
             />
           </Stack>
         </CarCreationProvider>

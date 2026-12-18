@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useMemo, useState } from "react";
 
 type CarCreationContextType = {
   selectedEmoji: string;
@@ -19,15 +19,18 @@ export function CarCreationProvider({
   const [selectedEmoji, setSelectedEmoji] = useState("🚗");
   const [selectedColor, setSelectedColor] = useState("#9CCAFF");
 
+  const value = useMemo(
+    () => ({
+      selectedEmoji,
+      selectedColor,
+      setSelectedEmoji,
+      setSelectedColor,
+    }),
+    [selectedEmoji, selectedColor]
+  );
+
   return (
-    <CarCreationContext.Provider
-      value={{
-        selectedEmoji,
-        selectedColor,
-        setSelectedEmoji,
-        setSelectedColor,
-      }}
-    >
+    <CarCreationContext.Provider value={value}>
       {children}
     </CarCreationContext.Provider>
   );

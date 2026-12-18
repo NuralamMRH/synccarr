@@ -69,7 +69,9 @@ export default function RootLayout() {
         <GestureHandlerRootView style={{ flex: 1 }}>
           <RootContent />
         </GestureHandlerRootView>
-        <StatusBar barStyle="default" />
+        <StatusBar
+          barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
+        />
       </ThemeProvider>
     </LanguageProvider>
   );
